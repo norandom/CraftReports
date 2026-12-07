@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import ctypes
 import hashlib
 import json
+import re
+import secrets
 import sys
 import time
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from pathlib import Path
 from typing import Literal, Protocol, cast
 from urllib.parse import urlsplit
@@ -280,6 +284,111 @@ def complete_webm(body: bytes) -> None:
         raise ValueError("unfinished-or-truncated-webm")
 
 
+RANGE = re.compile(r"bytes=(\d*)-(\d*)")
+PAGE = memoryview(b"<!doctype html><title>video-check</title><video muted></video>")
+EMPTY = memoryview(b"")
+
+
+def byte_range(header: str, size: int) -> tuple[int, int]:
+    """One satisfiable inclusive single range; any ValueError answers 416."""
+    match = RANGE.fullmatch(header.strip())
+    if not match:
+        raise ValueError("range-not-satisfiable")
+    first, last = match.groups()
+    start = int(first) if first else max(0, size - int(last))
+    end = min(int(last), size - 1) if first and last else size - 1
+    if start > end:
+        raise ValueError("range-not-satisfiable")
+    return start, end
+
+
+class VideoServer:
+    """Call-scoped loopback helper: one decode page and the hashed bytes, not a resource."""
+
+    def __init__(self, body: bytes) -> None:
+        self.body = memoryview(body)
+        self.prefix = "/" + secrets.token_hex(16) + "/"
+        self.host = ""
+        self.server = None
+        self.handlers = list[asyncio.Task[None]]()
+        self.writers = list[asyncio.StreamWriter]()
+
+    async def start(self) -> str:
+        # Assigned before it listens, so a cancelled start cannot leave a listener behind.
+        self.server = await asyncio.start_server(
+            self.connected, "127.0.0.1", 0, start_serving=False
+        )
+        await self.server.start_serving()
+        self.host = "127.0.0.1:" + str(self.server.sockets[0].getsockname()[1])
+        return "http://" + self.host + self.prefix
+
+    def connected(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        # Registered inside connection_made, so no connection or handler escapes close().
+        self.writers.append(writer)
+        if self.server is not None and self.server.is_serving():
+            self.handlers.append(asyncio.create_task(self.serve(reader, writer)))
+        else:
+            writer.transport.abort()
+
+    async def serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            head, payload = self.respond(await reader.readuntil(b"\r\n\r\n"))
+            writer.write(head)
+            for offset in range(0, len(payload), 1 << 20):
+                writer.write(payload[offset : offset + (1 << 20)])
+                await writer.drain()
+            writer.close()
+            await writer.wait_closed()
+        except (ConnectionError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
+            writer.transport.abort()  # A client that closes early is normal, not a failure.
+
+    def respond(self, request: bytes) -> tuple[bytes, memoryview]:
+        line, *lines = request.decode("latin-1").split("\r\n")
+        method, _, target = line.partition(" ")
+        fields = {k.strip().lower(): v.strip() for k, _, v in (f.partition(":") for f in lines)}
+        status, headers, payload = self.route(method, target.rpartition(" ")[0], fields)
+        headers += [("Content-Length", str(len(payload))), ("Connection", "close")]
+        head = f"HTTP/1.1 {status} {HTTPStatus(status).phrase}\r\n" + "".join(
+            f"{name}: {value}\r\n" for name, value in headers
+        )
+        return (head + "\r\n").encode("latin-1"), payload if method == "GET" else EMPTY
+
+    def route(
+        self, method: str, target: str, fields: dict[str, str]
+    ) -> tuple[int, list[tuple[str, str]], memoryview]:
+        if fields.get("host") != self.host or target not in (
+            self.prefix,
+            self.prefix + "video.webm",
+        ):
+            return 404, [], EMPTY
+        if method not in ("GET", "HEAD"):
+            return 405, [("Allow", "GET, HEAD")], EMPTY
+        if target == self.prefix:
+            return 200, [("Content-Type", "text/html; charset=utf-8")], PAGE
+        headers = [("Content-Type", "video/webm"), ("Accept-Ranges", "bytes")]
+        if "range" not in fields:
+            return 200, headers, self.body
+        try:
+            start, end = byte_range(fields["range"], len(self.body))
+        except ValueError:
+            return 416, [("Content-Range", f"bytes */{len(self.body)}")], EMPTY
+        headers.append(("Content-Range", f"bytes {start}-{end}/{len(self.body)}"))
+        return 206, headers, self.body[start : end + 1]
+
+    async def close(self, deadline: float) -> bool:
+        """Stop listening, abort connections, cancel and always await every handler."""
+        if self.server is not None:
+            self.server.close()
+        for writer in self.writers:
+            writer.transport.abort()
+        for task in self.handlers:
+            task.cancel()
+        await asyncio.gather(*self.handlers, return_exceptions=True)
+        if self.server is not None:
+            await self.server.wait_closed()
+        return time.monotonic() <= deadline  # The deadline decides only the verdict.
+
+
 async def decode_video(
     browser: Browser, path: Path, registry: SDKResources, deadline: float | None = None
 ) -> VideoEvidence:
@@ -294,23 +403,29 @@ async def decode_video(
     )
     entry = owner.entries[-1]
     try:
-        page = await context.new_page()
-        await page.set_content("<video muted></video>")
-        data: dict[str, object] = await page.evaluate(
-            """src => new Promise((resolve, reject) => {
-              const v = document.querySelector('video');
-              v.onerror = () => reject(new Error('video-decode-failed'));
-              v.onloadeddata = () => {v.currentTime = Math.min(0.05, v.duration / 2);};
-              v.onseeked = () => {
-                const c = document.createElement('canvas'); c.width=v.videoWidth;
-                c.height=v.videoHeight; const g=c.getContext('2d'); g.drawImage(v,0,0);
-                const pixels=g.getImageData(0,0,c.width,c.height).data;
-                resolve({duration:v.duration,width:v.videoWidth,height:v.videoHeight,
-                         decoded_frame:pixels.some(value => value !== 0)});
-              }; v.src=src;
-            })""",
-            "data:video/webm;base64," + base64.b64encode(body).decode("ascii"),
-        )
+        server = VideoServer(body)
+        try:
+            page = await context.new_page()
+            await page.goto(url := await server.start())
+            data: dict[str, object] = await page.evaluate(
+                """src => new Promise((resolve, reject) => {
+                  const v = document.querySelector('video');
+                  v.onerror = () => reject(new Error('video-decode-failed'));
+                  v.onloadeddata = () => {v.currentTime = Math.min(0.05, v.duration / 2);};
+                  v.onseeked = () => {
+                    const c = document.createElement('canvas'); c.width=v.videoWidth;
+                    c.height=v.videoHeight; const g=c.getContext('2d'); g.drawImage(v,0,0);
+                    const pixels=g.getImageData(0,0,c.width,c.height).data;
+                    resolve({duration:v.duration,width:v.videoWidth,height:v.videoHeight,
+                             decoded_frame:pixels.some(value => value !== 0)});
+                  }; v.src=src;
+                })""",
+                url + "video.webm",
+            )
+        finally:
+            served = await protected(server.close(deadline))
+        if not served:
+            raise ValueError("video-server-close-failed")
         return VideoEvidence.model_validate(
             data
             | {

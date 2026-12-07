@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-07T18:40:00Z",
+  "updated_at": "2026-12-07T19:40:00Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -285,13 +285,23 @@
     "major_groups": 7,
     "budgets_unchanged": true,
     "budget_note": "with 4.3-4.5 estimated 3,327-3,402 of 3,400 before remaining 5.1 work",
-    "implementation_status": "not-started",
+    "implementation_status": "task-4.5-accepted",
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {
       "design_sha256": "86eef4c64124f113eaa3f12886192d8577a99959a4072b1e52b71b18f7f5fa7c",
       "tasks_sha256": "5e8c67687d13f67f4480733ad899719903bcab65bc158a58d8908c3031756517",
       "amendment_sha256": "a5f547616c0563bd05d1027490efb18f3e00489a741f94db8c35d7c19f51e315",
       "review_sha256": "2f995f350490538cf65fcd6e1cad2be719ac2f6032bbc2d09533bbf295e0cefd"
+    },
+    "task_4_5": {
+      "accepted_at": "2026-12-07",
+      "review_reference": "artifacts/browser-verification/task-4.5/independent-review.md",
+      "retained_recordings_decoded": [
+        24171177,
+        92320954,
+        114221574
+      ],
+      "measured_source_lloc_with_uncommitted_5_1": 3415
     }
   },
   "second_budget_calibration": {
@@ -323,8 +333,8 @@
     "reforecast_after": "linux_profile_accepted",
     "reforecast_stop": "stop before any change that would exceed 3900; reviewed correction required",
     "executable_tasks": 25,
-    "accepted_tasks": 18,
-    "pending_tasks": 7,
+    "accepted_tasks": 19,
+    "pending_tasks": 6,
     "major_groups": 7,
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {

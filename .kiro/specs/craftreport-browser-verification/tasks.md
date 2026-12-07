@@ -352,7 +352,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 4.3, 4.6_
   - _Requirements: 3.4, 3.7, 6.1, 6.2_
 
-- [ ] 4.5 Decode long review videos without the browser control channel
+- [x] 4.5 Decode long review videos without the browser control channel
   - Apply video-decode-transfer-amendment.md. Inside decode_video, serve the
     already-hashed bytes and a decode page from a call-scoped loopback asyncio
     helper with byte-range support, navigate the decode context to it, and
@@ -757,8 +757,26 @@ Deployments here are disposable verification infrastructure, not product release
   are records, as in tasks 4.0 and 12.0. Eighteen of twenty-five tasks are
   accepted. Tasks 4.4 and 4.5 are unblocked.
 
-- Text updates for the 3,900 calibration, 2026-12-07: the current-limit
-  statements in `design.md`, `.kiro/steering/engineering.md` and
-  `.kiro/steering/overview.md` were changed with the exact wording approved in
-  `second-budget-calibration-proposal.md` after task 4.6 was accepted;
-  historical forecasts are unchanged.
+- Task 4.5, 2026-12-07: implemented test-first by a separate implementer and
+  accepted after independent review (ACCEPT-WITH-FINDINGS, Minor and FYI only;
+  record `artifacts/browser-verification/task-4.5/independent-review.md`).
+  `decode_video` keeps its signature, checks, registered decode context and
+  close rule; the already-hashed bytes reach the decode page as memoryview
+  slices from a call-scoped asyncio helper on 127.0.0.1 under a random prefix,
+  with byte ranges, and the helper is closed (connections aborted, handlers
+  cancelled and always awaited) before the decode context closes. The three
+  retained GridCraft run `44746535` recordings (24,171,177, 92,320,954 and
+  114,221,574 bytes) all decode with a frame and an accepted `sdk-closed`
+  decode context; the two larger ones failed before the change. The
+  self-contained real test decodes a recorded video and its Void-padded
+  105,906,176-byte copy. Beyond the contract: suffix ranges are answered,
+  an unknown path answers 404 before the method is checked, and a cancelled
+  start cannot leak a listener. `video-server-close-failed` cannot occur alone
+  in a real run because helper and context close share one deadline; the check
+  still fails. The three Minor findings (cancelled-start test, handlers awaited
+  proven by more than timing, single read and same object) were closed with
+  stronger tests afterwards, each shown to fail under the matching mutation;
+  those test changes were not re-reviewed. Unit gate 370 passed; fast checks
+  pass. Measured browser-verification source 3,415/3,900 LLOC including
+  uncommitted task 5.1 edits; `evidence.py` 294/300, so further evidence work
+  needs a module split first. Nineteen of twenty-five tasks are accepted.
