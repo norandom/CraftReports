@@ -312,6 +312,75 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
   digest is not recomputed on read). `spec.json` `task_items` now lists 22
   items.
 
+- Task 12 status, 2026-12-07 later (working tree only; nothing of task 12 is
+  committed or accepted). Item 12.5 and the R2/R3 repairs were implemented
+  test-first and independently reviewed ACCEPT-WITH-FINDINGS (third section of
+  `artifacts/gridcraft/task-12/independent-review-12.2-12.4.md`): verify now
+  compares the observed document with the pinned plan; a revert that itself
+  raises or is cancelled retains an unknown-effect fact; superseded publication
+  dependencies stay inspectable through a cited-by index. Findings from that
+  review: S1 (`gridcraft.open_report` records `complete` even when the
+  observation differs from the plan) is being repaired; S2 (the comparison is
+  the displayed text of the plan's owned cells only — value types are not
+  observed and charts are covered through their source cells, as already
+  accepted for apply and reopen) and S3 (a `failed` pointer clears only by a
+  matching verify of the same run, so an unrestored document stays blocked
+  until task 13 adds reconcile) are recorded, not repaired. R4 and R5 remain
+  recorded and open; they need an owner disposition before task 12 is
+  accepted. The owner approved the export-journey plan
+  (`artifacts/gridcraft/task-12/export-journey-plan.md`) with its recommended
+  choices: dummy upstream providers are acceptable for task 12 and stated in
+  the evidence (real providers in task 14); the harness adds a third-context
+  reopen; driver fixes found on real runs belong to task 12; the v0.7.0 pin is
+  a gridcraft-local test constant; draft export first, validated second; time
+  bounds from calibration. Item 12.1 and the first journey slice are in
+  progress. Unattributed working-tree changes outside this spec
+  (`src/craftreport/composition/app.py`, `src/craftreport/interfaces/http.py`:
+  API title/description/version, explicit docs URLs and a `/swagger` redirect;
+  untracked `docs/openapi.json`) predate the 2026-11-06 handover, belong to no
+  task and must be attributed or excluded before task 12 is integrated.
+  Remaining blockers for task 12: item 12.1, the real released-browser export
+  journey through the composed facade, confirmation of the 12.5 comparison on
+  the real app, R4/R5, and a final review of task 12 as one unit.
+
+- Item 12.1 and first journey slice, 2026-12-07 (working tree only; nothing
+  committed or accepted). Independent review ACCEPT-WITH-FINDINGS
+  (`artifacts/gridcraft/task-12/independent-review-s1-12.1-journey-slice.md`).
+  S1 repaired (a bootstrap whose observation differs from the plan is not
+  recorded complete). Item 12.1: the three gridcraft real-browser tests select
+  official tag `v0.7.0` through a gridcraft-local constant and passed; their
+  `release-pin.json` records tag, asset 640817944 and the pinned digest while
+  upstream latest was v0.20.0 (evidence `artifacts/gridcraft/task-12/item-12.1/`).
+  A production driver defect found on the real page was fixed test-first:
+  `type_cell` now waits one frame after selecting the formula-bar text
+  (`interactions.py`), as the accepted task-4 route did. The first journey
+  slice (`tests/gridcraft/test_export_journey.py`) drove a draft export through
+  the public operations of the composed facade on the real page; run
+  `44746535…` completed every journey step (export `untested` at discovery,
+  seven stages passed, retry returned the same receipt, published bytes equal
+  staged bytes, independent workbook check clean, third-context reopen matched
+  all 58 owned cells) and then failed its video and cleanup checks: the two
+  long recordings (114 and 92 MB) cannot pass browser verification's
+  `decode_video`, which sends a recording as one control-channel message.
+  **Dependency:** task 12's video evidence depends on
+  craftreport-browser-verification task 4.5
+  (`../craftreport-browser-verification/video-decode-transfer-amendment.md`,
+  proposed, not yet approved). Open review findings needing owner rulings: M2
+  (S1 reports no effect although the document was opened), M3 (the composed
+  setup also stubs authorization, capability check, health and handoffs, while
+  the evidence calls it the real composed execution), M4 (an expected summary
+  cell is taken from the published bytes themselves), M5 (published-equals-
+  staged not tied to the save-candidate file), M6 (no pytest log retained for
+  the 12.1 runs). Still not built: validated designation, MCP parity, the
+  newer-publication step, the `supported` switch and the final run.
+  Owner rulings, 2026-12-07: M3 — the stubs (allow-all authorization,
+  capability check, health, handoffs) are acceptable for task 12 but the
+  evidence and `journey.json` must list every stubbed part instead of calling
+  it the real composed execution; the real installed setup is task 14's. M2 —
+  a bootstrap that fails the plan comparison reports a partial effect and keeps
+  the failed observation, as failed reverts do. M4–M6 are fixed in the next
+  journey pass, with pytest logs kept from then on.
+
 - Task 11: verified by `tests/gridcraft/test_app_staged_artifact.py` (7 tests passing),
   full test suite (133 tests passing), and full engineering check suite
   (0 pyright/ruff/quality/import/breadth errors). Implements staging pinned actual app saves and independently reopening exact bytes:

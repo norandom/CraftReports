@@ -130,7 +130,7 @@ retain failures, so that a green run cannot hide broken interaction wiring.
 
 #### Acceptance Criteria
 
-1. When a run starts, the Browser Verification workflow shall expose the configured readiness, action and cleanup bounds used by that run.
+1. When a run starts, the Browser Verification workflow shall expose the configured readiness, action, chart-acquisition and cleanup bounds used by that run.
 2. If an action exceeds its bound after possible external interaction, the Browser Verification workflow shall record the last known target and an unresolved outcome without blindly replaying an edit or save.
 3. When the critical reference action is deliberately disconnected in a controlled verification variant, the Browser Verification workflow shall fail the actual effect check and retain evidence of the unchanged or incorrect workbook.
 4. When correct interaction wiring is restored after that challenge, the Browser Verification workflow shall run the reference journey again and independently verify its effect and saved-file round trip.

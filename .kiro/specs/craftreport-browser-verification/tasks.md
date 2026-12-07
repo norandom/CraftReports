@@ -295,6 +295,96 @@ The existing probe on 8871 is preserved.
   - _Depends: 3.4, 4.0, 4.1_
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
+- [ ] 4.3 Keep the owned WSL deployment alive with a run-owned attached client
+  - Apply deployment-lifetime-chart-bound-amendment.md part A. First run and
+    record the real exit probe with this spec's recipe; if the attached client
+    does not exit unforced with status 0 after its container is stopped, stop
+    and return to the owner.
+  - Start the owned WSL service through an attached, registered client; keep
+    startup uncertain until the container is observed running; complete start
+    on service validation; close containers and networks,
+    then observe the client's own exit. Record container start timestamps at
+    acquisition and closure and set unexpected disconnect on a restart, a
+    missing container or an early client exit. Add no line to contracts.py.
+  - Make every owned-WSL real-browser test assert an accepted deployment
+    cleanup finding and accepted process findings, adding assertions only.
+  - Done when unit tests with a controlled process double prove registration
+    before launch, failed start on early exit or interruption with created
+    containers closed, closure order, forced/timeout failure and continuity
+    detection; the affected accepted deployment unit tests are updated without
+    weakening them; the real hold scenario (idle lease of at least 120 s,
+    assets verified before and after) passes with an unchanged container start
+    timestamp and accepted deployment and client findings; and the headless
+    startup suite passes with the added assertions.
+  - Validation: failing tests first; exit probe record with Docker and Compose
+    versions; the hold scenario once on the code before the change as control
+    (a control that shows no refusal and no restart is returned to the owner)
+    and once after it; test_startup.py headless scenarios; evidence under
+    artifacts/browser-verification/task-4.3/; canonical fast checks. The
+    fresh-context round trip is collected in task 4.4, not here.
+  - Commit as its own change, separate from uncommitted task 5.1 edits in the
+    same files.
+  - _Boundary: Deployment and lifecycle cleanup_
+  - _Depends: 4.2_
+  - _Requirements: 1.4, 2.2, 7.1, 7.3_
+
+- [ ] 4.4 Give chart acquisition its own exposed bound and timing evidence
+  - Apply deployment-lifetime-chart-bound-amendment.md part B. Add the chart
+    bound, use it for the chart acquisition limit only, record elapsed time,
+    completed counts and the pending step on timeout, never mark a completed
+    receipt unresolved, and write timing on success.
+  - Run the calibration procedure with the attached client in place, retain its
+    record, derive the runtime tests' value by the approved rule and stop for
+    the owner if the rule's ceiling or cadence condition is hit.
+  - Done when unit tests prove the chart bound independently of the action
+    bound, the timeout and success timing evidence, the unchanged challenge
+    rejection at edit and exposure of the new bound; and the visual, round
+    trip, sensitivity and packet suites each pass once, one at a time, with
+    recorded cadence, including a fresh-context reopen with an unchanged
+    container start timestamp. If a suite still fails, record the stage and
+    return to the owner; do not raise bounds beyond the rule.
+  - Validation: failing tests first; calibration record reviewed against the
+    rule; the four suites with fresh evidence folders under
+    artifacts/browser-verification/task-4.4/; canonical fast checks.
+  - Commit as its own change, separate from uncommitted task 5.1 edits in the
+    same files.
+  - _Boundary: BrowserDriver chart observation and run configuration_
+  - _Depends: 4.3_
+  - _Requirements: 3.4, 3.7, 6.1, 6.2_
+
+- [ ] 4.5 Decode long review videos without the browser control channel
+  - Apply video-decode-transfer-amendment.md. Inside decode_video, serve the
+    already-hashed bytes and a decode page from a call-scoped loopback asyncio
+    helper with byte-range support, navigate the decode context to it, and
+    close the helper (connections aborted and awaited) before the registered
+    decode context closes; keep every existing check, the close rule and the
+    failure precedence.
+  - Done when unit tests prove: the page.evaluate argument stays under 1 KiB
+    whatever the recording size; the helper binds only 127.0.0.1, serves only
+    its two paths, answers 200, 206 (including open-ended ranges), 404, 405 and
+    416 as specified and treats an early client close as normal; it is closed
+    with no open connection on success, on a failed decode and on
+    cancellation, and the decode context close still runs when the helper close
+    fails; the existing truncated-video rejection is unchanged.
+  - Done also when a self-contained real headless test passes: it records a
+    short video in its own context, builds from it a larger valid WebM above
+    100 MiB by appending an EBML Void element as the last element of the
+    Segment and rewriting the Segment size in a field of the same width,
+    asserts that complete_webm accepts the padded file, and decodes both with a
+    decoded frame, an accepted sdk-closed decode-context finding and no
+    unexpected disconnect. If the pinned Chromium does not decode the padded
+    file, stop and return to the owner with the evidence.
+  - Validation: failing tests first; the real test with its evidence under
+    artifacts/browser-verification/task-4.5/; a recorded decode of the three
+    retained gridcraft run 44746535 recordings, also under
+    artifacts/browser-verification/task-4.5/, giving for each the path, size,
+    SHA-256, decoded frame and the decode-context cleanup finding (the files
+    are git-ignored run evidence, not fixtures); canonical fast checks.
+  - Commit as its own change, separate from uncommitted task 5.1 edits.
+  - _Boundary: Evidence video verification_
+  - _Depends: 4.2_
+  - _Requirements: 5.3, 7.3_
+
 ## 5. Integrate the complete mandatory regression journeys
 
 - [ ] 5.1 Integrate full headed and unattended acceptance on the same assertions
@@ -324,7 +414,7 @@ The existing probe on 8871 is preserved.
   - Validation: complete actual-browser journeys, canonical fast checks and exact
     artifact/recording/cleanup inspection; do not claim hosted CI from local Linux.
   - _Boundary: Journey acceptance integration_
-  - _Depends: 2.5, 4.1, 4.2_
+  - _Depends: 2.5, 4.1, 4.2, 4.3, 4.4, 4.5_
   - _Requirements: 1.4, 3.3, 3.4, 3.5, 3.6, 4.2, 4.5, 4.6, 5.1, 7.4_
 
 - [ ] 5.2 Verify effect, file, diagnostic and target failure paths retain honest results
@@ -347,6 +437,9 @@ The existing probe on 8871 is preserved.
     and explicit external-target options, finite bounds and a visible local default.
   - Write the planned COBESY-based quickstart and update existing example/setup
     entry points from observed commands; disclose controlled fallback and readiness.
+  - Describe the attached owned-WSL client and the chart acquisition bound in the
+    recipe and quickstart, and review the suggested action default against
+    observed checkpoint times.
   - Use and explain the approved explicit release pin (tag and trusted digest) in
     the recipe and quickstart, and align the upgrade guidance in
     docs/gridcraft-setup.md with it.
@@ -517,3 +610,23 @@ Deployments here are disposable verification infrastructure, not product release
   packet failed intermittently at readiness or chart observation, cause not
   yet determined (`artifacts/browser-verification/task-2.5/real-browser-2026-12-07/`).
   The headed startup scenario was not run (MANUAL_VERIFY_REQUIRED).
+
+- Owner-approved amendment, 2026-12-07: `deployment-lifetime-chart-bound-amendment.md`
+  (three independent review passes: REJECT, REJECT, PASS-WITH-FINDINGS; record
+  `deployment-lifetime-chart-bound-amendment-review.md`; the final minor repairs
+  were applied after the third pass and not re-reviewed). It adds task 4.3 (a
+  run-owned attached client for the owned WSL deployment's lifetime, with an
+  exit probe first, continuity evidence and a no-chart hold proof) and task 4.4
+  (a separate chart acquisition bound whose test value follows the approved
+  calibration rule), and makes task 5.1 depend on both. Cleanup acceptance
+  becomes stricter for owned WSL runs. Neither diagnosed cause has been
+  reproduced by experiment yet. Twenty-three tasks; sixteen accepted.
+
+- Owner-approved amendment, 2026-12-07: `video-decode-transfer-amendment.md`
+  (independent review REJECT, then PASS-WITH-FINDINGS; record
+  `video-decode-transfer-amendment-review.md`; the final minor repairs were
+  applied after the re-review and not re-reviewed). It adds task 4.5: review
+  videos reach the decode page from a call-scoped loopback helper instead of
+  one control-channel message, which cannot carry recordings above about
+  78.6 MB. Task 5.1 depends on it, and GridCraft web-reports task 12's video
+  evidence depends on it. Twenty-four tasks; sixteen accepted.

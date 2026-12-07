@@ -285,10 +285,10 @@ the retained failed run. Cancellation uses the same cleanup/finalization path.
 | 4.5, 4.6, 4.7 | Semantic bytes and exact reopen | ArtifactInspector, BrowserDriver | inspect/open | Inspect/reopen |
 | 5.1, 5.2, 5.3 | Identity, screenshots and final videos | Evidence | capture/finalize | All checkpoints |
 | 5.4, 5.5, 5.6 | Diagnostics and distinct findings | Evidence, Journey | StageFinding | All stages/verdict |
-| 6.1, 6.2 | Bounds and unresolved actions | Values, Journey | RunConfig/StageFinding | Timeout |
+| 6.1, 6.2 | Bounds including chart acquisition, and unresolved actions | Values, Journey | RunConfig/StageFinding | Timeout |
 | 6.3, 6.4, 6.5 | Disconnection and recovery | Journey, BrowserDriver | challenge/run | Separate attempts |
 | 6.6 | Missing prerequisites | Journey | blocked finding | Preparation/any stage |
-| 7.1, 7.2, 7.3 | Owned cleanup including failure | Deployment, BrowserDriver, Evidence | close/finalize | Cleanup |
+| 7.1, 7.2, 7.3 | Owned cleanup including failure, attached client exit and deployment continuity | Deployment, BrowserDriver, Evidence | close/finalize | Cleanup |
 | 7.4, 7.5 | Honest scoped verdict | Evidence | RunResult | Finalization |
 | 8.1, 8.2, 8.3 | Runnable recipe and guide | Recipe, Journey | CLI | Same full journey |
 | 8.4, 8.5, 8.6 | Benefit, repetition and limitations | Recipe, Evidence | CLI/packet | Adopter and CI |
@@ -328,13 +328,19 @@ registered for cleanup; a rejected result cannot discard ownership.
   owned mode invokes Linux Docker directly or `wsl.exe -d Debian -- docker`
   with Linux paths; uses unique project, labels and available configured port.
   Never use 8871. Existing-project/container conflict stops startup. No container
-  adoption. External mode receives an explicit origin/build manifest and never
+  adoption. In owned-wsl mode the Compose client stays attached and run-owned
+  for the whole lease; start completes on service validation, and a client exit
+  before validation is a failed start. External mode receives an explicit origin/build manifest and never
   invokes Compose up/down. Verify actual loaded HTML/JS/WASM against expected
   hashes, including browser responses with cache disabled; claimed version text
   alone is insufficient. External inaccessible assets remain unverified.
 - `close(lease: DeploymentLease, bound: float) -> CleanupFinding`: close only
   resources recorded as acquired; preserve externally owned services and files.
   Inspect owned IDs/labels before removal; verify no owned container remains.
+  In owned-wsl mode, compare the owned container's start timestamp with the one
+  recorded at acquisition before stopping it, then observe the attached client's
+  own unforced exit. A changed timestamp, a missing container or an earlier
+  client exit is an unexpected disconnection of the deployment.
   Cleanup never recursively deletes retained evidence or shared cache.
 
 Record bind address separately from browser origin. Local defaults bind loopback;
@@ -452,8 +458,11 @@ Inbound Recipe/tests (P0); outbound all selected adapters (P0).
 `run(config: RunConfig) -> RunResult` uses one resource registry from before
 startup, registers acquisition tasks before awaiting them, retains exact returned
 resources including partial/late acquisitions, and always finalizes.
-Configured positive readiness/action/cleanup bounds are recorded; suggested CLI
-defaults are 90/20/30 seconds, overridable, not a performance claim. Per-stage
+Configured positive readiness/action/chart acquisition/cleanup bounds are
+recorded; suggested CLI defaults are 90/20/120/30 seconds, overridable, not a
+performance claim. The chart acquisition bound limits the whole chart
+observation; each checkpoint observation inside it stays limited by the action
+bound. Per-stage
 deadlines include awaited effects; timeout after possible input is `unresolved`.
 
 Diagnostics subscribe before navigation. Retain typed stage, event category,
@@ -486,7 +495,8 @@ approved resource-specific lifecycle contract:
   not substitute for its own required context close and finalized recording.
   Explicitly distinguish expected disconnect caused by owned browser close from
   unexpected earlier disconnect; disconnection alone proves neither closure nor
-  native process exit.
+  native process exit. For an owned deployment, unexpected disconnection also
+  covers a container restart or an attached-client exit during the lease.
 - Replace production Deployment's unretained `subprocess.run` boundary with
   retained `Popen` handles, using a Windows process group and Linux session for
   directly launched subprocesses. Record exact ownership, platform, shutdown
@@ -509,7 +519,7 @@ approved resource-specific lifecycle contract:
 Retain primary failure and cleanup failure separately. Verify required videos
 are nonempty, hashable and decodable by the same pinned browser's video element
 in a separate unrecorded verification context; record metadata duration and an
-actual decoded frame. That context is owned and closed under the same contract.
+actual decoded frame. That context is owned and closed under the same contract. The recording bytes that were hashed reach that video element from a call-scoped loopback HTTP helper on the event loop that serves only the decode page and those bytes, with byte-range support; it is not a separately owned resource, it cannot outlive the call, and it is closed, with its connections aborted and its handlers cancelled and always awaited, before the registered decode context is closed. Video bytes are never sent as a message over the browser control channel.
 Missing/undecodable video blocks verified acceptance.
 
 `VERIFIED` requires every mandatory stage/check and cleanup to pass. Other
@@ -551,7 +561,7 @@ reporting facade's live dashboard or reporting export capability.
 
 | Record | Required fields and invariants |
 | --- | --- |
-| RunConfig | run UUID, deployment discriminated union, headed flag, profile ID, bounds, unique output root, trusted release/build expectations, optional release tag (requires trusted digest and provenance) |
+| RunConfig | run UUID, deployment discriminated union, headed flag, profile ID, bounds (readiness, action, chart acquisition, cleanup), unique output root, trusted release/build expectations, optional release tag (requires trusted digest and provenance) |
 | Outcome[T] | Values owns tagged Succeeded[T] with payload T, or Rejected with failed/blocked/unresolved StageFinding; no success payload on rejection |
 | ReleaseIdentity / BundleIdentity | version, release/asset URL and ID, expected/observed SHA256, actual metadata source (tag or latest), trust source, extracted file hashes |
 | DeploymentLease | owned/external, origin, bind address, project/container IDs if owned, actual loaded build hash |
@@ -584,7 +594,9 @@ close exception, close timeout, unexpected disconnect or observed survivor.
 
 Run directories are append-only identities under ignored
 `artifacts/browser-verification/<run-id>/`: `manifest.json`, `findings.json`,
-sanitized diagnostics, screenshots, videos, fixture and `output/result.xlsx`.
+sanitized diagnostics, screenshots, videos, fixture, `output/result.xlsx`, and
+for owned-wsl runs `deployment-continuity.json` and `compose.log`, and for chart
+observations `chart-<phase>-timing.json`.
 Final manifest is atomically written after cleanup with all referenced hashes;
 an interrupted partial manifest is never accepted. Failed and recovered runs have
 different directories. No database or shared mutable workbook cache is introduced.
