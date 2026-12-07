@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-07T15:10:00Z",
+  "updated_at": "2026-12-07T17:30:00Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -284,6 +284,43 @@
       "tasks_sha256": "5e8c67687d13f67f4480733ad899719903bcab65bc158a58d8908c3031756517",
       "amendment_sha256": "a5f547616c0563bd05d1027490efb18f3e00489a741f94db8c35d7c19f51e315",
       "review_sha256": "2f995f350490538cf65fcd6e1cad2be719ac2f6032bbc2d09533bbf295e0cefd"
+    }
+  },
+  "second_budget_calibration": {
+    "approved": true,
+    "approved_at": "2026-12-07",
+    "reference": "second-budget-calibration-proposal.md",
+    "review_reference": "second-budget-calibration-proposal-review.md",
+    "independent_review": "PASS-WITH-FINDINGS",
+    "repair_passes": 1,
+    "post_review_minor_repairs": "applied after the re-review; not re-reviewed",
+    "capability": "browser-verification",
+    "previous_cap": 3400,
+    "cap": 3900,
+    "local_limits_unchanged": true,
+    "authorized_tasks": [
+      "4.6"
+    ],
+    "order": "4.3, then 4.6 before 4.4 and 4.5",
+    "stop_after": "4.6",
+    "gate_implemented": false,
+    "measured_before_approval": 3321,
+    "forecast": {
+      "low": 3506,
+      "high": 3820,
+      "reserve": 80
+    },
+    "reforecast_after": "linux_profile_accepted",
+    "reforecast_stop": "stop before any change that would exceed 3900; reviewed correction required",
+    "executable_tasks": 25,
+    "accepted_tasks": 16,
+    "pending_tasks": 9,
+    "major_groups": 7,
+    "hash_normalization": "UTF-8 with LF line endings",
+    "application_snapshot_hashes": {
+      "tasks_sha256": "685366e0d8917fcb18c947fec15cada1d259a0f549c37f18d40819621b251fb5",
+      "proposal_sha256": "1ed5f0bfaec1a6bf84a9f7e0fe3b6e7ad37f61c30b7bd958b903e9da1f3ca3b1",
+      "review_sha256": "bb67eca0e4bae78527aa5ce025a19eeeea00cc10a19d23ac1d697579ff15edfd"
     }
   }
 }

@@ -349,7 +349,7 @@ The existing probe on 8871 is preserved.
   - Commit as its own change, separate from uncommitted task 5.1 edits in the
     same files.
   - _Boundary: BrowserDriver chart observation and run configuration_
-  - _Depends: 4.3_
+  - _Depends: 4.3, 4.6_
   - _Requirements: 3.4, 3.7, 6.1, 6.2_
 
 - [ ] 4.5 Decode long review videos without the browser control channel
@@ -382,8 +382,58 @@ The existing probe on 8871 is preserved.
     are git-ignored run evidence, not fixtures); canonical fast checks.
   - Commit as its own change, separate from uncommitted task 5.1 edits.
   - _Boundary: Evidence video verification_
-  - _Depends: 4.2_
+  - _Depends: 4.2, 4.6_
   - _Requirements: 5.3, 7.3_
+
+- [ ] 4.6 Implement the approved browser-only 3,900-LLOC calibration gate
+  - Own only the Development-gates budget integration in
+    scripts/quality_policy.py, scripts/check_quality.py, quality.toml, the
+    spec.json gate fields and focused tests/engineering regressions, including
+    tests/engineering/test_storage_budget.py, test_gridcraft_budget.py and
+    test_adapter_budget.py, whose browser rows and copied browser approval
+    reference move to 3,900 and this proposal while their own capability values
+    stay. Amend the existing exact 3,400
+    browser override to exact 3,900 with explicit owner decision, rationale and
+    the approval reference second-budget-calibration-proposal.md, in both the
+    quality.toml entry and the quality_policy.py mapping; retain the parser's
+    approval and narrow-scope validation.
+  - In quality.toml [scope_approval.browser-verification] set limits to
+    "approved 50 function / 300 module / 3900 browser capability LLOC and
+    McCabe 10", budget_amendment_reference to the proposal,
+    budget_amendment_approved_at to its approval date, budget_gate_state to
+    "implemented-task-4.6; exact-browser-3900-enforced; task-review-accepted",
+    move the lifecycle amendment to previous_budget_amendment_reference with
+    previous_budget_gate_state
+    "implemented-task-4.0; exact-browser-3400-enforced; task-review-accepted",
+    and record the earlier 2,800 calibration (budget-amendment.md, task 2.3) in
+    a history comment beside it, since only one previous key exists.
+  - Reject unapproved, unknown, duplicate, wildcard or malformed overrides,
+    unsupported rules and missing approval metadata, including the old value
+    3,400 and either older approval reference used as the current reference.
+    Do not accept limits from environment, command-line or browser run
+    configuration. Preserve whole-scope ownership accounting and separate test
+    reporting.
+  - Prove browser 3,899 and 3,900 pass and 3,901 fails; another capability
+    passes 1,500 and fails 1,501; the gridcraft, adapters and snapshot-storage
+    calibrations are unchanged. Retain 50/300/10 boundary enforcement and the
+    existing malformed/approval checks. Use the bounded RED/GREEN/removal
+    sensitivity procedure for the changed gate behavior.
+  - Run focused engineering tests and canonical fast checks, obtain an
+    independent task review, then use the installed hook and the selective task
+    commit workflow: commit only the 4.6 files, keeping the uncommitted task 4.3
+    and 5.1 edits out of the commit. Remain within the Development-gates
+    capability's unchanged 1,500 cap. Update the spec.json record written at
+    approval: gate_implemented true and the measured browser total at commit.
+  - Done only when the approved exact browser override is implemented,
+    independently verified and committed. Until then the implemented 3,400
+    limit governs.
+  - Requires explicit owner approval recorded in
+    second-budget-calibration-proposal.md.
+  - Design references: Proposed Ownership and Budgets (budget paragraphs),
+    File Structure Plan, Allowed Dependencies.
+  - _Boundary: Development-gates budget enforcement integration_
+  - _Depends: 4.0; owner approval of second-budget-calibration-proposal.md_
+  - _Requirements: 2.6, 6.6, 8.1_
 
 ## 5. Integrate the complete mandatory regression journeys
 
@@ -414,7 +464,11 @@ The existing probe on 8871 is preserved.
   - Validation: complete actual-browser journeys, canonical fast checks and exact
     artifact/recording/cleanup inspection; do not claim hosted CI from local Linux.
   - _Boundary: Journey acceptance integration_
-  - _Depends: 2.5, 4.1, 4.2, 4.3, 4.4, 4.5_
+  - After the Linux headless profile is accepted, recompute the browser-verification
+    forecast with the method of second-budget-calibration-proposal.md and report it
+    to the owner before further work; if it exceeds 3,900, stop before any change
+    that would exceed the cap and obtain a reviewed correction.
+  - _Depends: 2.5, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
   - _Requirements: 1.4, 3.3, 3.4, 3.5, 3.6, 4.2, 4.5, 4.6, 5.1, 7.4_
 
 - [ ] 5.2 Verify effect, file, diagnostic and target failure paths retain honest results
@@ -630,3 +684,13 @@ Deployments here are disposable verification infrastructure, not product release
   one control-channel message, which cannot carry recordings above about
   78.6 MB. Task 5.1 depends on it, and GridCraft web-reports task 12's video
   evidence depends on it. Twenty-four tasks; sixteen accepted.
+
+- Owner-approved budget calibration, 2026-12-07: `second-budget-calibration-proposal.md`
+  (independent review REJECT, then PASS-WITH-FINDINGS; record
+  `second-budget-calibration-proposal-review.md`; the final minor repairs were
+  applied after the re-review and not re-reviewed). It raises only the
+  browser-verification aggregate from 3,400 to 3,900 LLOC through new gate task
+  4.6, which tasks 4.4, 4.5 and 5.1 now depend on; local 50/300/10 limits are
+  unchanged. 3,400 stays enforced until task 4.6 is accepted. Measured before
+  approval: 3,321 including uncommitted task 4.3 and 5.1 work. A re-forecast is
+  required after task 5.1's Linux acceptance. Twenty-five tasks.
