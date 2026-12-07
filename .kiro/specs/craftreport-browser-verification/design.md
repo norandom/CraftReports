@@ -160,7 +160,12 @@ calibration; task 2.3 implemented that exact override. On 2026-10-15 the owner
 explicitly approved the browser-only 3,400 cap in
 [lifecycle-evidence-budget-amendment.md](lifecycle-evidence-budget-amendment.md),
 following independent proposal review PASS. Task 4.0 implemented and independently
-verified the exact 3,400 override on 2026-10-15. All other capabilities
+verified the exact 3,400 override on 2026-10-15. On 2026-12-07 the owner approved
+a second browser-only calibration to 3,900 in
+[second-budget-calibration-proposal.md](second-budget-calibration-proposal.md),
+after independent proposal review, measured at 3,316 including then uncommitted
+task 4.3 and 5.1 work; task 4.6 implemented and independently verified the exact
+3,900 override. 3,400 applied until then. All other capabilities
 retain their 1,500 default; local 50/300/10 limits remain unchanged. Count every
 owned helper and recipe once in source; tests remain separately reported. No
 waiver or relocation resets ownership.
@@ -193,7 +198,7 @@ owner decision, typed enforcement and required boundary regressions.
 
 Those 2,493 target and 2,300–2,750 forecasts are historical. Accepted task 4.1
 source at commit `0c4dd15` was **2,798/2,800 LLOC**, leaving **2** under the
-then-enforced cap. Task 4.0 now enforces 3,400, leaving 602 at that source size. The approved lifecycle amendment preserves its original 2,744
+then-enforced cap. Task 4.0 then enforced 3,400, leaving 602 at that source size. The approved lifecycle amendment preserves its original 2,744
 planning baseline and 3,349 total as history; the accepted measurement is 54
 higher. With the same estimates (4.2 280, CLI 75, profile/integration repairs 100,
 reserve 150), the updated forecast is **3,403**, **3 above the approved 3,400 cap**.
@@ -677,7 +682,8 @@ must fail independently of receipts and screenshots.
 Design approval approved the explicitly controlled fallback profile and tooling
 ownership. The original 1,500 capability budget, task-2.3 2,800 calibration and
 Design-generation unimplemented status are historical; the owner-approved current
-maximum is browser-only 3,400, implemented and independently verified in task 4.0.
+maximum is browser-only 3,900, implemented and independently verified in task 4.6
+(previously 3,400, task 4.0).
 Every other capability retains 1,500. Tasks
 approval and implementation acceptance remain separate. Tasks 4.0, 4.1 and 4.2
 are accepted, with 4.1 retaining its original acceptance scope. Only the reviewed

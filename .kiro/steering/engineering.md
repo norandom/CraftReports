@@ -1,6 +1,6 @@
 # Typed Python and Engineering Gates
 
-Updated: 2026-10-15. Kernel tool selections and numeric budgets are approved; browser-verification tooling has its own approved scope using 50/300/3,400/10 limits; its bounded aggregate amendment gate is implemented and independently verified in task 4.0 (following historical task 2.3), with implementation now authorized by Tasks approval. Tasks 1.1–1.2 installed the locked tools and verified the standalone size/branching gate; task 1.4 has passing fast-check, installed-hook and clean-checkout evidence. CI uses the same command; [hosted run 38617747132](https://github.com/norandom/CraftReports/actions/runs/38617747132) passed fast checks and installed-wheel synthetic conformance on 2026-10-14 at commit 44d3101 (verified 2026-10-15). Browser CI remains pending.
+Updated: 2026-12-07. Kernel tool selections and numeric budgets are approved; browser-verification tooling has its own approved scope using 50/300/3,900/10 limits; its bounded aggregate amendment gate is implemented and independently verified in task 4.6 (following historical tasks 2.3 and 4.0), with implementation now authorized by Tasks approval. Tasks 1.1–1.2 installed the locked tools and verified the standalone size/branching gate; task 1.4 has passing fast-check, installed-hook and clean-checkout evidence. CI uses the same command; [hosted run 38617747132](https://github.com/norandom/CraftReports/actions/runs/38617747132) passed fast checks and installed-wheel synthetic conformance on 2026-10-14 at commit 44d3101 (verified 2026-10-15). Browser CI remains pending.
 
 ## Typed Contracts and Boundaries
 
@@ -53,7 +53,9 @@ Accepted task 4.1 source is now measured 2,798/3,400,
 leaving 602. The unchanged planning allocations forecast 3,403, 3 above the approved
 3,400 maximum; these are estimates, not caps or proof of infeasibility, and imply
 no further cap increase or hidden refactor savings. All other capabilities retain
-1,500 and local 50/300/10 limits remain unchanged. SDK closure is `sdk-closed`
+1,500 and local 50/300/10 limits remain unchanged. A second browser calibration
+to 3,900 was owner-approved after review and is enforced by task 4.6; it requires
+a re-forecast after task 5.1's Linux acceptance. SDK closure is `sdk-closed`
 only for the identified public Playwright boundary; directly owned subprocess
 shutdown still requires observed non-forced exit. Observable cleanup failures
 remain acceptance-blocking and the immutable SDK observation limitation stays

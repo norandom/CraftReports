@@ -756,3 +756,9 @@ Deployments here are disposable verification infrastructure, not product release
   the reference-binding scope keys are machine-checked; the other scope fields
   are records, as in tasks 4.0 and 12.0. Eighteen of twenty-five tasks are
   accepted. Tasks 4.4 and 4.5 are unblocked.
+
+- Text updates for the 3,900 calibration, 2026-12-07: the current-limit
+  statements in `design.md`, `.kiro/steering/engineering.md` and
+  `.kiro/steering/overview.md` were changed with the exact wording approved in
+  `second-budget-calibration-proposal.md` after task 4.6 was accepted;
+  historical forecasts are unchanged.
