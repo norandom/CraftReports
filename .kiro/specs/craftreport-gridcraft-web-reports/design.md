@@ -10,6 +10,116 @@ and independent expectations together. All remaining real UI, boundary, update,
 save/reopen, installed-package and upstream RunPins acceptance stays required.
 The diagnostic artifact experiment alone does not establish supported mapping.
 
+## Owner-directed release pin and task 12 evidence ownership (2026-11-30)
+
+Status: owner-directed on 2026-11-30. A first independent review rejected the
+initial text with three Important findings; the re-review of the repaired text
+returned PASS-WITH-FINDINGS, Minor and FYI only
+(`release-pin-evidence-amendment-review.md`). This text contains those repairs
+plus the minor wording repairs, which were applied after the re-review and were
+not themselves re-reviewed. The owner approved this text on 2026-11-30; it is in
+effect, including where it supersedes an approved amendment, and is recorded as
+`release_pin_evidence_amendment` in `spec.json`. The phase approvals in
+`spec.json` are unchanged. Approval covers this specification text only: no
+implementation, evidence or task acceptance follows from it.
+
+**Release pin.** Upstream GridCraft published v0.16.1 on 2026-11-05. The
+acceptance resolver selected only the upstream "latest" release and rejected it
+against the approved v0.7.0 digest, which stopped every real released-browser
+test at release resolution
+(`artifacts/gridcraft/task-12/upstream-release-blocker.md`). The owner decision
+is to keep the already-verified route and select the bundle by explicit release
+tag:
+
+- The approved bundle is official release tag `v0.7.0`, asset
+  `gridcraft-web-0.7.0.zip`, archive SHA256
+  `ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27`. Tag and
+  digest are one pin; both must match the official release metadata and the
+  downloaded bytes. A digest mismatch for the tag still rejects.
+- No acceptance run may fall back to "latest" when the tag is absent,
+  unresolvable or mismatched; the release stage rejects instead. Evidence
+  records the resolved tag, asset identity and digest.
+- A newer upstream release does not change this Design. Moving the pin is a
+  separate reviewed Design change that reopens driver, bridge
+  (`gridcraft:open`/`gridcraft:ready`/`gridcraft:save`), profile geometry,
+  style, save/reopen and chart-fidelity feasibility before any acceptance
+  evidence is collected against the new build. Every calibration and support
+  claim in this Design remains scoped to v0.7.0.
+- Ownership: release resolution lives in browser verification
+  (`scripts/browser_verification/release.py`). That spec's own amendment
+  (`../craftreport-browser-verification/explicit-tag-pin-amendment.md`,
+  independently reviewed and owner-approved on 2026-11-30) adds explicit-tag
+  selection to its Requirement 1.1 and Design as its task 2.5, which is not yet
+  implemented. This
+  Design only consumes the result; it does not authorize editing the resolver.
+  Until that spec's resolver task is implemented and accepted, the real-browser
+  route stays NO-GO and tasks 12–16 keep their real-browser gates open.
+
+**Task 12 evidence ownership.** Missing acceptance evidence is split, superseding
+the "installed REST/MCP clients" wording of
+`export-resource-evidence-amendment.md` ("Task 12 acceptance additions") to this
+extent only, and only once this amendment is approved:
+
+- Task 12 owns the real released-browser export journey against the tag-pinned
+  bundle: actual Save capture, final designated bytes, export while a newer
+  publication arrives, fresh-context reopen, screenshots, flushed video,
+  diagnostics and owned cleanup. That journey is driven by the public
+  `gridcraft.export` operation through the real composed facade (registry,
+  admission, guards, journal, results, retries and REST/MCP parity), not by a
+  private handler call, so one run supplies both the browser effect and the
+  composed-facade evidence with matching operation/receipt identities. The
+  existing composed test uses a fake page and closes neither.
+- Task 14 owns invocation of the same export through installed wheels by
+  ordinary REST/MCP clients over the network. That gate stays open and visibly
+  unclaimed after task 12 is accepted; task 12 acceptance asserts nothing about
+  installed over-network behavior, and task 16 may not report it passed without
+  task 14 evidence. Task 12 covers Requirement 6.1 only for the composed
+  facade; its installed-capability coverage is task 14's.
+
+**Export support status.** Requirement 1.4 and task 12 allow the export
+descriptor to move from unavailable/untested to supported only after the actual
+route and publication checks pass. The unaccepted task 12 working tree currently
+advertises every operation, including `gridcraft.export`, as supported while the
+real-browser route is NO-GO (2026-11-06 review finding 1). Therefore:
+
+- Until the real released-browser export journey above has passed and been
+  independently reviewed, `gridcraft.export` discovers as untested with its
+  reason while invocation stays admitted (unavailable only if admission is
+  rejected too), pinned by a regression test. No task 12.x change may land or keep
+  the supported status earlier.
+- The change to supported is made deliberately in the same reviewed unit as
+  that passing evidence. At that transition the interim regression test is
+  replaced by a supported assertion, and the discovery and journey evidence
+  retained for acceptance is collected on that final source identity.
+- After task 12, supported asserts the released-browser route through the
+  composed facade for the pinned v0.7.0 build and fixed profile only. It asserts
+  nothing about installed over-network clients (task 14) or headed acceptance.
+
+**Task 12 hardening.** Findings 2 and 3 of the 2026-11-06 independent review
+(`artifacts/gridcraft/task-12/independent-review.md`) become parts of task 12
+rather than later hardening:
+
+- A failed revert of the live-document designation must report the mutation
+  that actually happened, retain an observation of it and advise inspection;
+  it must never be reported as no effect (Requirement 5.5).
+- App evidence reference inspection must bind principal/deployment, reference
+  identity and the complete pin set, so a fabricated reference built from a
+  known operation ID and content digest cannot inspect as available or passed
+  (Requirements 5.1, 5.7).
+
+Owner-directed addition, 2026-12-07 (item 12.5, not independently reviewed as
+specification text): verification must compare the observed live document with
+the exact pinned plan before reporting a complete visible effect. A retained
+partial or ambiguous outcome is cleared only by a matching observation; pointer
+revision equality alone is not evidence (Requirements 2.6, 2.7, 5.4, 5.5).
+
+The code these two items and the support-status item repair exists only in the
+uncommitted, unaccepted task 12 working tree; it is not in the task 12.0
+baseline. Items 12.2–12.4 are therefore parts of the task 12 implementation,
+reviewed and integrated with task 12 as one unit. They grant no separate commit
+or acceptance and cannot be used to land the task 12 change under another name.
+All stay inside the existing app modules and the approved 2,600-LLOC aggregate.
+
 ## Overview
 
 The owner also approved the [category-label fit correction](category-fit-calibration-amendment.md)
@@ -96,7 +206,7 @@ graph LR
 | --- | --- | --- |
 | Package | CPython >=3.12,<3.13; existing Pydantic 2.14.1 | Frozen inward values, strict wire codecs, ordinary installed entry point |
 | Browser | Playwright 1.64.0 and its recorded Chromium build | Headless unattended actual UI, isolated context, screenshots/video/diagnostics |
-| App | Official downloaded GridCraft v0.7.0 web bundle | Archive SHA256 `ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27`; verify loaded JS/WASM identities |
+| App | Official downloaded GridCraft v0.7.0 web bundle, selected by explicit release tag `v0.7.0` | Archive SHA256 `ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27`; verify loaded JS/WASM identities; the upstream "latest" release never selects the bundle |
 | Bootstrap | XlsxWriter 3.2.9 | One initial workbook only; explicit text writes, no formula/URL conversion |
 | Inspection | openpyxl 3.1.5, read-only use; bounded stdlib ZIP/XML inspection | Independent values/styles and chart references; never load/save to normalize output |
 | Facts/artifacts | stdlib pathlib/os/hashlib/json | Configured app-owned directory, immutable bounded files and atomic read-back |
@@ -175,7 +285,7 @@ App-owned facts are external-effect evidence, not a second operation journal. Th
 
 The app package composes exact existing ports:
 
-- `ResourceReader`: route only `gridcraft_document` and `gridcraft_artifact` to app observation revisions/fingerprints and authorized absent creation versions; delegate all upstream kinds unchanged, including report-model's immutable `report_pack_source`/`report_pack_artifact_scope` observations through its composed reader. A document resource version denotes the last durable observation, not a lock on external UI. Handler rechecks actual app state before effects.
+- `ResourceReader`: route only `gridcraft_document`, `gridcraft_artifact`, and `gridcraft_destination` locally under the owner-approved [export resource/evidence amendment](export-resource-evidence-amendment.md). Document resources expose durable observation revisions; destination resources expose the actual configured file's absent/present-digest/unavailable state; artifact resources identify destination-scoped publication slots with separately immutable operation-derived artifact IDs. Delegate all upstream kinds unchanged, including report-model's immutable `report_pack_source`/`report_pack_artifact_scope` observations. A document resource version denotes the last durable observation, not a lock on external UI. Handler rechecks actual app state before effects. Publication evidence resolves canonical retained facts with exact principal, operation, stage dependencies and complete observed completion pins; XLSX digests remain distinct from fact digests. The amendment's explicit one-process guard boundary and publication acceptance checks apply.
 - `ExecutionGuard`: acquire outer locks for the complete sorted `(kind, identity)` request set, then acquire the upstream guard for its non-app subset; release in reverse order, including cancellation. Every host invocation uses this composed provider; never mix raw and composed guard entry points. The app lease checks its expected observation versions plus delegated `assert_current`. No storage transaction spans browser I/O. Actual UI identity/fingerprint checks remain additional mandatory effect preconditions.
 - `EvidenceReader`: route the exact app evidence namespace to verified immutable facts/files and return one matching status per ref in order; delegate other refs. Every completion `EvidenceRef`, including each stage reference, binds the original operation/key, content digest and the complete declared receipt resource/version set at completion, not merely its app-owned subset. Obtain all completion pins through the composed ResourceReader; an upstream resource included in the receipt remains present with its authoritative pin. The kernel's exact-set check is authoritative. Reconciliation evidence likewise carries the complete observed declared set and links the original operation. Caller-supplied passed flags are never trusted. Missing artifact bytes cannot retain a passed verification.
 - `ResourceEffects`: app handlers use their purpose-specific driver/fact collaborators; unknown generic app changes are rejected. Delegate snapshot/binding mutations unchanged. `ServiceHealth` composes actual bounded app-root/session observations with upstream checks; capability resolution uses verified descriptor statuses, not static package presence.

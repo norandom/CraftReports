@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-gridcraft-web-reports",
   "created_at": "2026-10-15T19:42:20.182967+02:00",
-  "updated_at": "2026-10-28T07:43:00+01:00",
+  "updated_at": "2026-12-07T10:00:00+01:00",
   "language": "en",
   "phase": "tasks-generated",
   "approvals": {
@@ -90,7 +90,7 @@
     "verdict": "APPROVED",
     "owner_approved_at": "2026-10-25",
     "owner_approval": "approved in response to the reviewed export ownership amendment",
-    "implementation_status": "pending",
+    "implementation_status": "implemented-in-unaccepted-working-tree; task 12 reopened 2026-11-06 and not accepted",
     "budget_increase": false
   },
   "category_fit_calibration": {
@@ -112,5 +112,49 @@
     "proposed_limit": 2600,
     "implementation_task": "12.0",
     "implementation_status": "implemented-task-12.0"
+  },
+  "release_pin_evidence_amendment": {
+    "reference": "design.md#owner-directed-release-pin-and-task-12-evidence-ownership-2026-11-30",
+    "review_reference": "release-pin-evidence-amendment-review.md",
+    "review_mode": "independent",
+    "verdict": "PASS-WITH-FINDINGS",
+    "repair_passes": 1,
+    "post_review_minor_repairs": "applied after the re-review; not re-reviewed",
+    "design_sha256": "c3e90824381b161f797e737f5377ad1d9433c30f24b0735ff29365e3f2cb8078",
+    "tasks_sha256": "0f9fe997fc4546048ee4ae8ffcef277f9bbed5506d3e7c1095d85a4cb198447d",
+    "review_sha256": "60d6f5b848cda957246c77908447e4bbcb693a9467e8d5734e6bb5db4722b34d",
+    "hash_normalization": "UTF-8 with LF line endings; hashes are of the owner-approved files, which include the post-review minor repairs",
+    "owner_approved_at": "2026-11-30",
+    "owner_approval": "approved in response to the reviewed release pin and task 12 evidence amendment",
+    "release_pin": {
+      "tag": "v0.7.0",
+      "archive_sha256": "ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27"
+    },
+    "added_task_items": [
+      "12.1",
+      "12.2",
+      "12.3",
+      "12.4"
+    ],
+    "external_prerequisite": "craftreport-browser-verification task 2.5 (explicit-tag-pin-amendment.md, owner-approved 2026-11-30): not implemented",
+    "implementation_status": "not-started; task 12 unaccepted; real-browser route NO-GO",
+    "budget_increase": false,
+    "record_update_2026_12_07": "owner-directed pointer corrections and owner-directed item 12.5 added to design.md/tasks.md after approval; hashes re-recorded; these additions were not independently reviewed as specification text"
+  },
+  "task_items": {
+    "as_of": "2026-12-07",
+    "originally_reviewed_executable_tasks": 16,
+    "owner_approved_added_items": [
+      "12.0",
+      "12.1",
+      "12.2",
+      "12.3",
+      "12.4",
+      "12.5"
+    ],
+    "listed_items": 22,
+    "complete": 12,
+    "open": 10,
+    "task_12_status": "reopened 2026-11-06; unaccepted"
   }
 }

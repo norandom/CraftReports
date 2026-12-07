@@ -33,7 +33,9 @@ and after values. Evidence and cleanup determine the result.
 
 ## Confirmed Operating Constraints
 
-Use the latest official downloaded GridCraft release, minimum 0.6.1; do not
+Use an official downloaded GridCraft release, minimum 0.6.1, selected by
+explicit release tag where one is configured; this spec's acceptance uses its
+approved pin (explicit-tag-pin-amendment.md, owner-approved 2026-11-30); do not
 compile GridCraft locally or rely on unreleased features. Docker in Debian WSL,
 native Linux or explicitly supplied remote instances are the deployment
 orientations. Playwright is the requested repeatable browser flow; headed local
@@ -56,9 +58,9 @@ without building it, so that findings apply to the app users can deploy.
 
 #### Acceptance Criteria
 
-1. When an evaluator prepares an owned GridCraft deployment, the Browser Verification workflow shall select the prebuilt web asset from the latest official release and record its version, release source and asset identity.
+1. When an evaluator prepares an owned GridCraft deployment, the Browser Verification workflow shall select the prebuilt web asset from the official release identified by the configured release tag, or from the latest official release where no release tag is configured, and record its version, release source and asset identity.
 2. When the selected archive is acquired or reused, the Browser Verification workflow shall verify its published or explicitly trusted expected checksum before using it.
-3. If the selected release is older than 0.6.1, the archive identity/checksum is inconsistent, or the required official prebuilt asset is absent, the Browser Verification workflow shall reject that deployment preparation with a specific reason.
+3. If the selected release is older than 0.6.1, the archive identity/checksum is inconsistent, the required official prebuilt asset is absent, or no official release exists for the configured release tag or the returned release does not carry that tag, the Browser Verification workflow shall reject that deployment preparation with a specific reason and shall not select any other release.
 4. When the app is prepared for browser access, the Browser Verification workflow shall identify the serving deployment and the actual served application build separately from the static server's readiness.
 5. When the evaluator starts a browser journey, the Browser Verification workflow shall wait within the configured readiness bound for the actual grid and required controls to become usable.
 6. If required assets, graphics support or app startup prevent usable readiness, the Browser Verification workflow shall record the failed stage and diagnostics without treating a listening port or HTTP success as a passing app journey.

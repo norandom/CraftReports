@@ -113,8 +113,9 @@ create another refresh loop. Save and reopen are distinct evidence stages.
 
 ## Constraints and Design Decisions
 
-Use the latest official downloadable GridCraft release, minimum 0.6.1, with
-recorded checksum/build, served from project-isolated Debian WSL Docker or an
+Use an official downloadable GridCraft release, minimum 0.6.1, pinned by
+explicit release tag (owner decision 2026-11-30; this brief originally said
+"the latest official downloadable" release), with recorded checksum/build, served from project-isolated Debian WSL Docker or an
 explicit remote host. Never compile GridCraft. All unattended browser work is
 headless; no foreground windows, X server or WSLg. Keep development tests on
 Windows except affected Linux behavior/explicit platform acceptance.

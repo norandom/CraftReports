@@ -104,16 +104,61 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
   - _Depends: 11; first-release-budget-approval.md_
   - _Requirements: 4.1, 5.1, 5.2, 5.4, 6.5_
 
+- [ ] 12.1 Run the real-browser route against the explicitly tagged approved release
+  - Apply the 2026-11-30 owner release-pin decision in design.md: the real released-browser tests (`tests/gridcraft/test_browser.py`, `test_profile_browser.py`, `test_feasibility.py`) select official tag `v0.7.0` with archive SHA256 `ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27`; the upstream "latest" release never selects the bundle.
+  - Consume explicit-tag release resolution from browser verification. That resolver change is owned by craftreport-browser-verification task 2.5 (its `explicit-tag-pin-amendment.md`, owner-approved 2026-11-30; not yet implemented); this task does not edit `scripts/browser_verification/release.py` on this spec's authority.
+  - Done when the three named real-browser tests, configured only under `tests/gridcraft`, pass the release stage with the v0.7.0 identity while upstream "latest" is a newer version, and retained evidence records resolved tag, asset identity and digest. Wrong-digest, absent-tag and no-fallback rejection are resolver behavior proved by the browser-verification resolver task; this task cites that accepted evidence and adds no tests under `tests/browser_verification`.
+  - _Boundary: App acceptance-test release configuration; browser-verification Release (external prerequisite)_
+  - _Depends: 12.0; implemented and accepted craftreport-browser-verification explicit-tag resolver task 2.5 (approved in its `explicit-tag-pin-amendment.md`)_
+  - _Requirements: 1.1, 1.4, 6.4, 6.5_
+
+- [ ] 12.2 Report a failed live-document designation revert truthfully
+  - Part of the task 12 implementation: the code it repairs exists only in the uncommitted, unaccepted task 12 working tree, not in the 12.0 baseline. It is reviewed and integrated with task 12 as one unit and grants no separate commit or acceptance.
+  - Independent review finding 2 (`artifacts/gridcraft/task-12/independent-review.md`; `operations.py:763`, `:766-770`): when the validated designation has been applied to the live page and its revert fails, the proposal reports `EffectDisposition.NONE` and no fact retains the intermediate mutation.
+  - First add a regression test that fails on the current behavior. Then report the actual partial/unknown effect, retain an observation fact of the mutated live document and give inspect, never retry, recovery advice. Downstream publication must still fail closed.
+  - Done when the regression test passes, no failed revert can be read back as no-effect, existing export/publication suites stay green and the gridcraft aggregate remains within 2,600 LLOC with all local limits.
+  - _Boundary: AppOperations designation and effect facts_
+  - _Depends: 11, 12.0; unaccepted task 12 working-tree implementation (integrated with task 12)_
+  - _Requirements: 5.1, 5.4, 5.5_
+
+- [ ] 12.3 Bind app evidence reference inspection to identity and pin set
+  - Part of the task 12 implementation on the same terms as 12.2: working-tree code only, reviewed and integrated with task 12 as one unit, no separate commit or acceptance.
+  - Independent review finding 3 (`providers.py:341-367`): `_inspect_app_ref` returns AVAILABLE/PASSED for a fabricated app-scope reference built from a known operation ID and content digest.
+  - First add a failing test with such a fabricated reference, plus foreign-principal and wrong-pin variants. Then bind principal/deployment, exact reference identity and the complete pin set, consistent with `_inspect_publication`/`_valid_dep`; genuine references must still inspect unchanged.
+  - Done when fabricated, foreign-principal and wrong-pin references are rejected, genuine references and the publication chain are unaffected, and the gridcraft aggregate remains within 2,600 LLOC with all local limits.
+  - _Boundary: AppProviders evidence inspection_
+  - _Depends: 11, 12.0; unaccepted task 12 working-tree implementation (integrated with task 12)_
+  - _Requirements: 5.1, 5.7_
+
+- [ ] 12.4 Withhold export support status until the real route is evidenced
+  - Part of the task 12 implementation on the same terms as 12.2. Independent review finding 1 (`operations.py:314`): the working tree discovers every operation, including `gridcraft.export`, as `"supported"` unconditionally while the real-browser route is NO-GO; `tests/gridcraft/test_app_export.py`, `test_export_admission_safety.py` and `test_app_operations.py` currently assert that status.
+  - First change those three assertions into a regression test that fails on the current behavior. Then discover `gridcraft.export` as `untested` with its reason (real released-browser route not yet evidenced) while invocation stays admitted, leaving the other operations' accepted statuses as they are. `unavailable` is permitted only if export admission is rejected as well. No 12.x integration may land or keep `"supported"` for export before the journey evidence exists.
+  - This item describes the interim state. The change to `"supported"` is made only in the reviewed unit that carries the passing real released-browser export journey of task 12: at that transition the regression test is replaced by a supported assertion, and the discovery and journey evidence retained for task 12 acceptance is collected again on that final source identity. After task 12, `"supported"` asserts the composed-facade released-browser route for the pinned v0.7.0 build and fixed profile only, not installed over-network clients (task 14) or headed acceptance.
+  - Done, as the interim state, when export discovers as untested through direct, REST and MCP discovery with the regression test passing, admission behavior for the other operations is unchanged, and the gridcraft aggregate remains within 2,600 LLOC with all local limits.
+  - _Boundary: AppOperations discovery descriptor_
+  - _Depends: 11, 12.0; unaccepted task 12 working-tree implementation (integrated with task 12)_
+  - _Requirements: 1.1, 1.4, 6.1_
+
+- [ ] 12.5 Verify the live document against the pinned plan before reporting it complete
+  - Part of the task 12 implementation on the same terms as 12.2 (owner-directed 2026-12-07). Independent re-review finding R1 (`artifacts/gridcraft/task-12/independent-review-12.2-12.4.md`; `operations.py:541-606`, `browser.py:277-302`): `gridcraft.verify` checks only the document pointer's revision and `observe` reports PASSED without comparing cells to the plan, so after a failed designation revert or a lost designation acknowledgement one verify call marks the pointer `complete` and `gridcraft.inspect` reports `clean` while the live document still differs from the pinned run.
+  - First add regression tests that fail on the current behavior for both cases. Then make verify compare the observed table values/types, chart categories/series and run/designation markers with the exact pinned plan before it reports a complete visible effect; a retained partial or ambiguous outcome is cleared only by a matching observation, and a mismatch keeps recovery required with a scoped failed finding.
+  - Done when the regression tests pass, a matching document still verifies complete, a document that differs from the pinned run cannot be verified complete or inspected clean, existing apply/verify/lifecycle suites stay green, and the gridcraft aggregate remains within 2,600 LLOC with all local limits.
+  - _Boundary: AppOperations verify and BrowserDriver observation_
+  - _Depends: 11, 12.0; unaccepted task 12 working-tree implementation (integrated with task 12)_
+  - _Requirements: 2.6, 2.7, 5.4, 5.5_
+
 - [ ] 12. Publish only policy-permitted verified draft or final validated bytes
   - Apply the owner-approved export-resource-evidence-amendment.md and first-release-budget-proposal.md: three exact app resource kinds, configured destination identity, destination-scoped publication slot versus immutable artifact identity, canonical retained stage/publication facts, complete observed completion pins and real composed evidence readback. Preserve the approved 2,600 aggregate and all local limits; no generic upstream resource interception or new journal.
   - Activate gridcraft.export through explicit integration of its strict request/result codecs, existing OperationBinding, exact document/run/artifact/destination resource declarations and descriptor limits/evidence policy. Admit only the authorized pinned current complete run, matching retained prepared/result pins and destination expected version/overwrite policy; use the existing shared kernel guards/retries/stage/result semantics. Transition descriptor availability from unavailable to supported only after tasks11–12's actual route and publication checks pass.
   - Use existing quality evaluate with trusted matching observations; render and verify DRAFT+summary for permitted draft. For validated requests, privately verify provisional eligibility, apply scoped designation, then capture/stage/inspect/reopen and re-evaluate against final target/artifact pins. External methodology/compliance claims cannot grant internal checks.
   - After final applicable checks, reassert destination guard/authorization/expected digest and exclusive-create or explicitly permitted atomic replace of the exact verified staged bytes; fsync/read back destination digest and retain final publication facts. Prepublication failure or conflict leaves existing/absent destination unchanged.
   - Done when blocked validated requests expose no published validated artifact, marked drafts preserve their findings, final published bytes equal final verified digest and continuing live input never changes the artifact. Postpublication lost acknowledgment/readback failure remains ambiguous/failed persistence with its possible real write, never absent-success or blind retry.
-  - Installed ordinary REST/MCP discovery and invocation must expose this same export operation and exact descriptor transition; inspect retained preparation/capture/staging/inspection/reopen/policy/publication stages and structured failure readback. Wrong pins/destination authorization/version reject before the effect, retries return the original operation without repeating save/publication, and failed stages cannot acquire a verified-export receipt.
+  - Ordinary REST/MCP discovery and invocation through the real composed facade must expose this same export operation and exact descriptor transition; inspect retained preparation/capture/staging/inspection/reopen/policy/publication stages and structured failure readback. Wrong pins/destination authorization/version reject before the effect, retries return the original operation without repeating save/publication, and failed stages cannot acquire a verified-export receipt. Per the 2026-11-30 owner decision in design.md, invocation through installed wheels by ordinary clients over the network is owned by task 14; that gate stays open and task 12 acceptance does not claim it.
+  - Collect the real released-browser export journey against the tag-pinned v0.7.0 bundle (task 12.1), driven by the public `gridcraft.export` operation through the real composed facade rather than a private handler: actual Save capture, final designated bytes, export while a newer publication arrives, fresh-context reopen, screenshots, flushed video, diagnostics and owned cleanup, with matching source/build/page/document/run/artifact and operation/receipt identities. Fake-page tests, including the existing composed test, and private handler calls do not close this; without it task 12 stays unaccepted and export stays unavailable/untested (12.4).
+  - Items 12.2, 12.3, 12.4 and 12.5 are parts of this task's implementation and are reviewed, integrated and accepted with it as one unit.
   - _Boundary: AppOperations, ArtifactVerification and policy publication integration_
-  - _Depends: 11, 12.0_
-  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 6.1_
+  - _Depends: 11, 12.0, 12.1; includes 12.2, 12.3, 12.4, 12.5_
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 6.1 (composed-facade coverage only; installed-capability coverage is task 14)_
 
 - [ ] 13. Reconcile real interruptions and restore only authorized exact targets
   - Integrate runtime.reconcile with fresh guarded gridcraft.verify and immutable original effect facts. Crash/disconnect before/after edit, capture, staged verification, publication and acknowledgment; do not replay uncertain app operations.
@@ -126,6 +171,7 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
 - [ ] 14. Prove the installed ordinary-client reference journey with real providers
   - Assemble installed core/app wheels, accepted production snapshot/runtime/report providers, configured public synthetic pack and isolated released browser. Invoke ordinary REST/MCP with AI disabled: publication, reusable preparation, same-document apply, actual panel controls, incomplete/newer/out-of-order input, latest-complete resume, export while publishing and evidence inspection.
   - Independently compare displayed table/chart, pinned run and actual staged/published/reopened artifact; exercise permissions, retries, destination conflict and one real disconnect/partial recovery. No synthetic GuaranteeProviders/preparer may replace acceptance-critical providers.
+  - Own the installed over-network export evidence routed from task 12 (2026-11-30 owner decision in design.md): invoke `gridcraft.export` through installed wheels by ordinary REST and MCP clients over the network, not in-process ASGI, against the tag-pinned v0.7.0 bundle. Verify discovery and descriptor transition, the 202-then-poll result, retained stage/result/evidence reads with complete pins, same-operation retries, and rejection of wrong pins, destination authorization/version and fabricated or missing publication evidence. This gate is open until this task passes.
   - Done when canonical fast/integration and affected real browser checks pass with matching source/wheel/dependency/build/page/document/run/artifact identities, full evidence-version sets, screenshots/flushed video/diagnostics and observed owned cleanup. Retain failed evidence; required headed acceptance stays MANUAL_VERIFY_REQUIRED.
   - _Boundary: Installed acceptance integration_
   - _Depends: 13_
@@ -175,6 +221,96 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
   Report and reproduction: `artifacts/task12approved-2026-10-25/contract-review.md`.
   No task acceptance, commit or push follows from those passing tests.
 - Task 12.0: owner approved `first-release-budget-proposal.md` (`first-release-budget-approval.md`) on 2026-10-28, calibrating only the `gridcraft` production capability aggregate limit from 2,000 to 2,600 LLOC while retaining all global and local limits unchanged; verified by `tests/engineering/test_gridcraft_budget.py` and `scripts/check_quality.py`, and approved by independent `kiro-review`.
+
+- Task 12 reconciliation, 2026-11-06: the checked box was reopened because the
+  acceptance evidence is absent. Fresh independent adversarial review
+  (ACCEPT-WITH-FINDINGS, `artifacts/gridcraft/task-12/independent-review.md`)
+  verified from source that all seven 2026-10-25 rejections plus the dependency
+  authentication finding are repaired: the historical reproduction
+  (`artifacts/task12approved-2026-10-25/contract-review-repro.py`) now rejects
+  (`unavailable pending`), 66 focused export/publication/admission tests pass,
+  and the composed REST/MCP export follows the kernel-designed 202/poll pattern
+  (the pipeline exceeds the default 5.0s response window). Remaining blockers:
+  the amendment-mandated real released-browser export journey and installed
+  over-network REST/MCP evidence are missing, and the upstream GridCraft
+  release moved to v0.16.1 (2026-11-05), blocking all real-browser integration
+  tests against the approved v0.7.0 trusted pin
+  (`artifacts/gridcraft/task-12/upstream-release-blocker.md`) pending an owner
+  pin decision. Non-blocking hardening findings: failed live-document revert
+  reports no-effect (needs a regression test), and `_inspect_app_ref` does not
+  bind ref identity/pin set. Task 13 remains dependent on accepted task 12.
+
+- Task 12 owner decisions, 2026-11-30 (recorded in design.md "Owner-directed
+  release pin and task 12 evidence ownership"): (1) the release pin stays
+  at official tag `v0.7.0` selected by explicit tag instead of upstream
+  "latest" — new task 12.1, blocked until craftreport-browser-verification's
+  explicit-tag resolver task is implemented and accepted; (2) missing evidence is split — task 12 keeps the
+  real released-browser export journey and composed-facade REST/MCP evidence,
+  task 14 owns installed over-network REST/MCP invocation with that gate left
+  open; (3) the two hardening findings become task 12 parts 12.2 (failed revert
+  reported as no-effect) and 12.3 (`_inspect_app_ref` identity/pin binding).
+  First independent review of the amendment: REJECT with three Important
+  findings (`release-pin-evidence-amendment-review.md`). Repairs applied the
+  same day: 12.2/12.3 are parts of the unaccepted task 12 working tree with no
+  separate commit or acceptance; new part 12.4 withholds the export
+  `"supported"` status until the real journey is evidenced; steering wording is
+  scoped to consuming specs. Re-review after repair pass 1:
+  PASS-WITH-FINDINGS (Minor/FYI only); those minor wording repairs (12.4
+  interim state and test list, roadmap scoping, this note) were applied
+  afterwards and have not themselves been re-reviewed. The owner approved the
+  amendment text on 2026-11-30 (recorded as `release_pin_evidence_amendment` in
+  `spec.json`); this approves specification text only.
+  No source was changed and no task was accepted by these edits. Steering
+  `tech.md`, `roadmap.md` and `testing.md` now state explicit-tag pinning for
+  consuming specs with an approved pin, and this spec's `brief.md` states its
+  own pin. Still saying "latest" and open, not
+  superseded: browser-verification requirements/design/brief (its proposal
+  `../craftreport-browser-verification/explicit-tag-pin-amendment.md` is drafted
+  but neither reviewed nor approved), the reporting-facade and operation-kernel
+  requirements, and `docs/gridcraft-setup.md` (upgrade advice; task 15's
+  quickstart must describe the tag pin). Upstream re-check on 2026-11-30:
+  latest is v0.20.0 (2026-11-29); tag `v0.7.0` and its web asset are still
+  published and the publisher metadata digest equals the approved digest; the
+  archive bytes were not downloaded or hashed
+  (`artifacts/gridcraft/task-12/upstream-release-recheck-2026-11-30.md`).
+  Pre-existing stale records, unchanged here: `spec.json` says
+  `executable_tasks: 16` and `implemented-task-12`, and `roadmap.md` says
+  "16-task plan", while this file lists more items and task 12 is reopened.
+
+- Record update, 2026-12-07 (owner-directed cleanup; no source changed, no task
+  accepted). Where the 2026-11-30 note above calls the browser-verification
+  proposal "neither reviewed nor approved" and its requirements/design "still
+  saying latest", that is superseded: the proposal was independently reviewed
+  and owner-approved on 2026-11-30 and applied to that spec as its task 2.5,
+  which is not yet implemented. Task 12.1 and the design.md ownership bullet
+  now point to that approved task. The stale records named above were
+  corrected: `spec.json` records 21 listed task items (the 16 originally
+  reviewed plus owner-approved 12.0–12.4; 12 complete, 9 open) and marks the
+  export amendment as implemented only in the unaccepted working tree;
+  `roadmap.md` and `docs/gridcraft-setup.md` upgrade advice are aligned. The
+  design/tasks hashes in `release_pin_evidence_amendment` were re-recorded for
+  these pointer corrections, which were not independently reviewed.
+
+- Items 12.2–12.4 status, 2026-12-07 (working tree only; nothing committed, no
+  task accepted). Implemented test-first; first independent review REJECT, one
+  repair pass, re-review ACCEPT-WITH-FINDINGS
+  (`artifacts/gridcraft/task-12/independent-review-12.2-12.4.md`). Owner
+  decisions applied in the repair: observation facts record the owning
+  principal and inspection compares it; facts stored without it fail closed as
+  evidence; the designation-apply-after-dispatch gap is fixed under 12.2; the
+  designation/revert code moved from `operations.py` to `artifacts.py`; the
+  ordinary apply failure path now updates the document pointer. Export
+  discovers as `untested` with its reason in `operation_reasons` (12.4).
+  New owner-directed item 12.5 covers re-review finding R1 (`gridcraft.verify`
+  clears a retained partial/ambiguous effect without comparing the document to
+  the pinned plan); it blocks task 12. Owner-selected minor repairs still to
+  do under 12.2/12.3: R3 (a revert that itself raises or is cancelled again
+  retains no fact) and R2 (a dependency of a superseded publication inspected
+  alone is unavailable; needs a cited-by index before task 13). Recorded and
+  not selected for repair now: R4 (the recorded principal is the configured
+  `principal_id`, not the invoking principal) and R5 (a stored fact's content
+  digest is not recomputed on read). `spec.json` `task_items` now lists 22
+  items.
 
 - Task 11: verified by `tests/gridcraft/test_app_staged_artifact.py` (7 tests passing),
   full test suite (133 tests passing), and full engineering check suite

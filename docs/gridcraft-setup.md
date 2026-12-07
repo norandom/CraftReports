@@ -5,8 +5,9 @@ contains the compiled spreadsheet application, including its WebAssembly engine,
 JavaScript loader and HTML page. nginx serves those files;
 the spreadsheet engine runs in the browser. No local Rust toolchain is needed.
 
-This guide pins GridCraft 0.7.0, the latest official release checked on
-2026-10-15. It is an app-hosting recipe, separate from the unfinished CraftReport
+This guide pins GridCraft 0.7.0, which was the latest official release when
+checked on 2026-10-15. Newer releases exist; CraftReport's own verification
+stays pinned to release tag `v0.7.0` and has not verified them. It is an app-hosting recipe, separate from the unfinished CraftReport
 service. See the [official release](https://github.com/storytold/gridcraft/releases/tag/v0.7.0)
 and the `HOSTING.md` included in its archive.
 
@@ -229,8 +230,10 @@ it is not a workbook storage service. Treat browser state and downloaded files
 according to the app's actual save behavior and verify recovery before relying
 on it.
 
-For an upgrade, select the latest official release, record its asset hash and
-extract into a new version directory. Read that archive's hosting notes, point
+For an upgrade, choose an official release explicitly by its release tag rather
+than following "latest", record that tag and its asset hash and extract into a
+new version directory. A release other than `v0.7.0` is outside what CraftReport
+has verified until its pinned tag is reviewed and changed. Read that archive's hosting notes, point
 `CRAFT_WEB_ROOT` at it, and recreate this project's service with
 `docker compose -p craftreport-gridcraft-local up --force-recreate` from the same
 Linux/WSL directory. Keep it attached on WSL; native Linux can add `-d`. Repeat

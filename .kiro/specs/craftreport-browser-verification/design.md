@@ -99,7 +99,7 @@ are inputs to independent checks, never populated from the observed result.
 | Validation / HTTP | Existing locked Pydantic and HTTPX | Config/manifest codecs and release downloads |
 | XLSX inspection | `zipfile`, `xml.etree.ElementTree` | Bounded fixture-only OOXML inspection; no recalculation |
 | Fixture authoring | XlsxWriter 3.2.9, one-time fixture preparation | Retain static fixture and provenance; no runtime writer dependency |
-| App | Latest official release, minimum 0.6.1 | Resolve then freeze archive/build hashes per run |
+| App | Official release selected by explicit release tag; approved pin v0.7.0 with trusted archive SHA256 ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27, minimum 0.6.1; latest only for scoped discovery | Resolve then freeze archive/build hashes per run |
 | Static hosting | Existing nginx image digest from docs recipe | Owned Compose service or explicit external origin |
 
 Exact dependency resolution and platform installation are implementation checks.
@@ -199,9 +199,51 @@ higher. With the same estimates (4.2 280, CLI 75, profile/integration repairs 10
 reserve 150), the updated forecast is **3,403**, **3 above the approved 3,400 cap**.
 These allocations are estimates, not separate caps or proof the work cannot fit.
 No hypothetical refactor savings or further cap increase is assumed; reassess
-if measured work cannot fit. The future CLI/profile allocations authorize no
-execution beyond 4.2. Task 4.0 is the ordered prerequisite; 4.2 depends on accepted
-3.4, 4.0 and 4.1. All automated checks remain headless; stop before 5.1.
+if measured work cannot fit. At that lifecycle-amendment checkpoint the future
+CLI/profile allocations authorized no execution beyond 4.2, with a stop before
+5.1. Task 4.0 was the ordered prerequisite; 4.2 depended on accepted 3.4, 4.0 and
+4.1. Those tasks are now accepted. Accepted source after 4.2 is 3,168/3,400 LLOC,
+leaving 232; this is the accepted baseline, not a new measurement or guaranteed
+allocation. The reviewed owner-authorized Linux-only continuation below now
+supersedes the stop before 5.1 only for that bounded slice. All automated checks
+remain headless and all limits remain unchanged.
+
+### Authorized profile continuation
+
+The owner authorized Linux headless calibration and integration within existing
+task 5.1 on 2026-10-15; independent proposal consistency review passed before this
+delta was applied. See
+[profile-continuation-amendment.md](profile-continuation-amendment.md) for the
+authorization and exact scope. No new dependency, component or capability is
+introduced. The Windows development host uses Debian WSL Docker; the browser
+must actually execute in the recorded isolated Linux environment to establish
+Linux coverage. No X server, Xvfb, WSLg or display-service setup is authorized.
+
+BrowserDriver/RunConfig explicitly select a separately identified Linux headless
+VisualProfile. FixtureManifest/VisualOracle own its independently reviewed
+geometry, baseline hashes, masks and fixed thresholds at the existing manifest
+and `visual/<profile>/` paths. The reviewed Windows profile entries, baseline
+bytes, hashes and semantics remain immutable. Unknown or mismatching profiles
+reject; no platform relabel, silent fallback or automatic baseline update is
+allowed. Calibration produces candidate observations only. Independently review
+the Linux oracle against the declared fixture before freezing it for acceptance.
+
+After final affected source, tests, configuration, fixture and profile inputs are
+frozen, run the existing complete real Linux headless journey. Keep the same typed
+cell, sentinel, live chart/source/presentation assertions, real Save download,
+independent actual-XLSX inspection and fresh-context reopen of those exact bytes.
+Retain matching-source/input/build/environment identities, distinct failures and
+recovery, required screenshots, finalized decodable video, diagnostics and the
+unchanged resource-specific cleanup contract. A changed input requires matching
+affected evidence again. Calibration or dispatch receipts cannot accept a path.
+
+The other mandatory profile remains a visible Windows browser with an owned
+Debian WSL deployment, using the same full workbook/file assertions. Requirements
+3.5/3.6 remain unchanged. That journey is MANUAL_VERIFY_REQUIRED pending a
+separate explicit owner request; current automation must not launch headed
+windows. Task 5.1 stays unchecked until both mandatory profiles are independently
+evidenced and accepted. Stop before 5.2; later tasks, adopter delivery and
+dedicated/hosted browser CI remain unauthorized by this continuation.
 
 ## System Flows
 
@@ -232,7 +274,7 @@ the retained failed run. Cancellation uses the same cleanup/finalization path.
 
 | Requirement | Summary | Components | Interfaces | Flows |
 | --- | --- | --- | --- | --- |
-| 1.1, 1.2, 1.3 | Official latest archive and trust | Release | resolve/acquire | Preparation |
+| 1.1, 1.2, 1.3 | Official tagged or latest archive and trust | Release | resolve/acquire | Preparation |
 | 1.4, 1.5, 1.6 | Actual build and usable controls | Deployment, BrowserDriver | prepare/open | Readiness |
 | 2.1, 2.2, 2.3 | Owned or external target | Values, Deployment | RunConfig/DeploymentLease | Preparation/cleanup |
 | 2.4, 2.5, 2.6 | Exact isolated page/document | BrowserDriver | TargetIdentity/observe | Every interaction |
@@ -268,10 +310,15 @@ registered for cleanup; a rejected result cannot discard ownership.
 **Contracts:** Service and State. Coverage: 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3,
 7.1, 7.2, 7.3. Inbound Journey (P0); external GitHub and Docker (P0).
 
-- `resolve_release(config: RunConfig) -> ReleaseIdentity`: fetch latest official
-  non-draft stable release metadata; require minimum version and a unique web
-  asset. Save metadata, acquisition time and asset digest. Never label a cached
-  older release latest after a failed lookup. Missing publisher digest requires
+- `resolve_release(config: RunConfig) -> ReleaseIdentity`: fetch the official
+  non-draft stable release metadata for the configured release tag, or the
+  latest official release where no tag is configured; require minimum version,
+  the configured tag where given, and a unique web asset. A configured tag
+  requires an explicit trusted expected digest plus provenance and never falls
+  back to latest or to a cached release. Save metadata, the actual metadata
+  source, acquisition time and asset digest. Never label a cached older release
+  latest after a failed lookup, and never label a tag-selected release latest.
+  Missing publisher digest requires
   an explicit trusted expected digest plus provenance; trust cannot be derived
   from the just-downloaded bytes alone.
 - `acquire(release: ReleaseIdentity, root: Path) -> BundleIdentity`: verify digest
@@ -303,8 +350,11 @@ not silently promoted to a different origin or browser security bypass.
 external released GridCraft and Playwright (P0); VisualOracle (P0 via Journey).
 
 Use one owned Chromium process, isolated recording contexts and a fixed viewport,
-locale, device scale and graphics profile. The recipe defaults to headed; CI
-explicitly requests headless. Failure to launch visibly cannot fall back silently.
+locale, device scale and graphics profile. The planned adopter recipe defaults
+to headed; CI explicitly requests headless. This later interface default grants
+no permission for headed execution now: current automated invocations explicitly
+select headless under the owner's instruction. Failure to launch visibly cannot
+fall back silently.
 Record browser executable revision, OS, graphics backend and actual visibility.
 
 The selected initial profile is **chromium-download-fallback**. Before app code
@@ -483,6 +533,8 @@ uv run --frozen python -m scripts.examples.verify_gridcraft_browser --deployment
 uv run --frozen python scripts/check.py --browser
 ```
 
+The recipe uses this spec's approved release pin by default.
+
 The URL/build manifest in the external example are operator-supplied placeholders.
 Default recipe duration is bounded by stage deadlines and a configured short
 headed review dwell; no endless process is left behind. Emit evidence directory,
@@ -499,9 +551,9 @@ reporting facade's live dashboard or reporting export capability.
 
 | Record | Required fields and invariants |
 | --- | --- |
-| RunConfig | run UUID, deployment discriminated union, headed flag, profile ID, bounds, unique output root, trusted release/build expectations |
+| RunConfig | run UUID, deployment discriminated union, headed flag, profile ID, bounds, unique output root, trusted release/build expectations, optional release tag (requires trusted digest and provenance) |
 | Outcome[T] | Values owns tagged Succeeded[T] with payload T, or Rejected with failed/blocked/unresolved StageFinding; no success payload on rejection |
-| ReleaseIdentity / BundleIdentity | version, release/asset URL and ID, expected/observed SHA256, trust source, extracted file hashes |
+| ReleaseIdentity / BundleIdentity | version, release/asset URL and ID, expected/observed SHA256, actual metadata source (tag or latest), trust source, extracted file hashes |
 | DeploymentLease | owned/external, origin, bind address, project/container IDs if owned, actual loaded build hash |
 | TargetIdentity | run/context/page IDs, page generation, origin, browser mode/build, fixture marker, opened artifact hash; no invented engine revision |
 | CellEdit | address, typed expected before/after, target identity, one dispatch ID |
@@ -615,7 +667,12 @@ ownership. The original 1,500 capability budget, task-2.3 2,800 calibration and
 Design-generation unimplemented status are historical; the owner-approved current
 maximum is browser-only 3,400, implemented and independently verified in task 4.0.
 Every other capability retains 1,500. Tasks
-approval and implementation acceptance remain separate. Task 4.1 is accepted
-under its original contract; 4.0 is accepted and amended 4.2 remains open. Browser profiles,
-CI job, executable recipe, guide and full-feature acceptance remain pending their
-own tasks. Headless-only execution and the stop before 5.1 remain binding.
+approval and implementation acceptance remain separate. Tasks 4.0, 4.1 and 4.2
+are accepted, with 4.1 retaining its original acceptance scope. Only the reviewed
+Linux headless calibration/integration slice of 5.1 is currently authorized by
+the profile continuation. Its reviewed oracle and full round trip remain to be
+established; the visible Windows/owned-WSL journey remains MANUAL_VERIFY_REQUIRED
+pending an explicit request. Task 5.1 is unchecked until both profiles are
+independently accepted. Headless-only automation and stop before 5.2 are binding.
+The CI job, executable recipe, guide and full-feature acceptance remain pending
+their own tasks; local Linux evidence cannot establish hosted execution.

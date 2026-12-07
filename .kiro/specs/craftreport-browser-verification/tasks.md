@@ -122,6 +122,37 @@ The existing probe on 8871 is preserved.
   - _Depends: 1.2, 2.2, 2.3_
   - _Requirements: 1.5, 1.6, 2.4, 2.6, 3.5, 3.6, 3.7, 5.3, 5.4, 6.6, 7.1_
 
+- [ ] 2.5 Resolve an explicitly tagged official release and apply the approved pin
+  - Apply explicit-tag-pin-amendment.md. Add the optional validated release tag
+    to RunConfig; a tag requires the trusted digest and provenance and any other
+    tag text fails before network access.
+  - With a tag, resolve only that tag's official metadata, require the returned
+    tag to match, keep every existing release check, record the actual metadata
+    source and the configured trust source, and never fall back to latest or a
+    cached release. The tag-less path and its recorded identity stay unchanged.
+  - Configure the six real-browser test files with the approved v0.7.0 pin
+    through one shared test helper; change no profile, baseline or assertion.
+    Rename the retained identity file `latest-release.json` written by
+    test_startup.py to `release.json`-style naming without "latest".
+  - Implement, review and commit this task as its own change, separate from the
+    uncommitted task 5.1 work in the same files; changing only release
+    configuration does not reopen the accepted tasks that delivered those tests.
+  - Done when recorded official metadata proves: only the tag URL is requested;
+    matching tag/asset/digests resolve with tagged source and configured trust
+    source; a different returned tag, an unknown tag, a failed lookup, a digest
+    disagreement, a too-old or unstable release and a missing or duplicated
+    asset reject without fallback; a malformed tag or a tag without trust fails
+    configuration validation; no tagged-path reason or identity contains
+    "latest"; and existing tag-less tests pass unmodified.
+  - Validation: failing tests first in tests/browser_verification/test_release.py
+    and test_contracts.py; one integration-marked official resolve and acquire
+    of v0.7.0 in test_release.py while upstream latest is a newer version, with
+    its identity retained under artifacts/browser-verification/task-2.5/;
+    canonical fast checks including the budget gate.
+  - _Boundary: Release; real-browser test release configuration_
+  - _Depends: 2.1_
+  - _Requirements: 1.1, 1.2, 1.3, 6.6_
+
 ## 3. Prove the released-browser route before expanding the harness
 
 - [x] 3.1 Open the known fixture, perform one edit and observe fresh real UI values
@@ -267,19 +298,33 @@ The existing probe on 8871 is preserved.
 ## 5. Integrate the complete mandatory regression journeys
 
 - [ ] 5.1 Integrate full headed and unattended acceptance on the same assertions
-  - Explicit stop: obtain the separate owner profile/verification decision before
-    starting this task; the headless continuation and lifecycle amendment do not
-    activate it. Missing headed/Linux coverage remains open.
+  - Owner authorized only Linux headless calibration/integration on 2026-10-15
+    under `profile-continuation-amendment.md`; independent proposal consistency
+    review passed before this delta was applied. Use the Windows development
+    host and recorded isolated Linux browser/Debian WSL Docker environment;
+    do not introduce X server, Xvfb, WSLg or any display service. Stop before 5.2.
   - Connect finalized evidence/cleanup to the existing real reference journey;
     keep reviewed profile identities and semantic checks identical across modes.
-  - Run the actual owned WSL local headed path and owned Linux unattended path;
+  - Explicitly select a separately identified, independently reviewed Linux
+    headless visual profile. Preserve existing Windows profile entries, baseline
+    bytes/hashes and semantics; unknown/mismatching profiles reject. Calibration
+    is not acceptance: review and freeze the Linux oracle before acceptance runs.
+  - Freeze final affected source, tests, configuration, fixture and profile inputs
+    before the complete real Linux journey; retain matching identities, actual
+    Save bytes/inspection, fresh-context reopen, finalized video and cleanup.
+  - The mandatory visible Windows browser with an owned Debian WSL deployment
+    remains MANUAL_VERIFY_REQUIRED pending a separate explicit owner request.
+    Current automated checks must remain headless; historical headed startup
+    evidence does not establish this full journey or waive 3.5/3.6.
+  - Both the actual owned WSL local headed and owned Linux unattended paths must
     verify selected app/build identities, saved hashes and fresh reopen observations.
-  - Done when both mandatory profiles produce inspectable scoped results and any
-    unavailable profile remains blocked rather than disappearing from coverage.
+  - Done only when both mandatory profile journeys are independently evidenced
+    and accepted. Keep 5.1 unchecked while either is unavailable; scoped Linux
+    success retains the headed gap and cannot close the task or feature.
   - Validation: complete actual-browser journeys, canonical fast checks and exact
     artifact/recording/cleanup inspection; do not claim hosted CI from local Linux.
   - _Boundary: Journey acceptance integration_
-  - _Depends: 4.1, 4.2_
+  - _Depends: 2.5, 4.1, 4.2_
   - _Requirements: 1.4, 3.3, 3.4, 3.5, 3.6, 4.2, 4.5, 4.6, 5.1, 7.4_
 
 - [ ] 5.2 Verify effect, file, diagnostic and target failure paths retain honest results
@@ -302,6 +347,9 @@ The existing probe on 8871 is preserved.
     and explicit external-target options, finite bounds and a visible local default.
   - Write the planned COBESY-based quickstart and update existing example/setup
     entry points from observed commands; disclose controlled fallback and readiness.
+  - Use and explain the approved explicit release pin (tag and trusted digest) in
+    the recipe and quickstart, and align the upgrade guidance in
+    docs/gridcraft-setup.md with it.
   - Explain the benefit over static hosting and the distinct direct-MCP session,
     keeping future live/reporting capabilities explicitly pending.
   - Done when a clean-checkout adopter follows the guide, runs the real example,
@@ -430,3 +478,18 @@ Deployments here are disposable verification infrastructure, not product release
 - 4.0 accepted: independently verified exact browser-only 3,400 override and current amendment approval binding. Browser 3,399/3,400 pass and 3,401 fails; other owners retain 1,500 and local 50/300/10 boundaries. Fresh independent canonical fast passed 848 tests/93 subtests. Evidence `artifacts/browser-verification/task-4.0`; measured browser 2,798/3,400 and Development-gates 1,042/1,500. Descriptive gate status updated after review; enforcement logic unchanged. Amended 4.2 is next; stop before 5.1 remains.
 
 - 4.2 accepted on 2026-10-15: independent review approved exact SDK acquisition/closure ownership, bounded cancellation cleanup and retained native subprocess exit evidence. Fresh independent canonical fast passed 870 tests, 2 Linux-only skips and 93 subtests. Matching-source Windows native 26 passed, Linux native 28 passed; six real headless SDK cases and the expected-failed/restored packet pair passed. Reviewer matched 2,440 indexed files, source/runtime freezes, 22 actual XLSX checks and independently decoded all three videos. Evidence `artifacts/browser-verification/task-4.2/review-index.json`; source 3,168/3,400 LLOC, leaving 232. SDK closure retains its declared native-force observation limitation. Fifteen of twenty tasks are accepted; stop before 5.1 remains mandatory. Headed/Linux workbook profiles, adopter delivery, dedicated browser CI and full-feature acceptance remain open.
+
+- Profile continuation authorized on 2026-10-15: after `go on`, the owner clarified
+  Windows host/no X server in WSL and accepted Linux headless calibration with
+  `ok`. Independent proposal consistency review `/root/review_linux_profile_plan`
+  returned PASS before the Design/task delta was applied. This supersedes the
+  earlier stop before 5.1 only for its Linux headless calibration/integration
+  slice; see `profile-continuation-amendment.md`. No display service, headed
+  automation, acceptance change or budget increase is authorized. Existing
+  Windows visual baselines stay immutable; independently review/freeze the new
+  explicitly selected Linux oracle before final matching-source real round-trip
+  evidence. The visible Windows/owned-WSL journey is MANUAL_VERIFY_REQUIRED
+  pending a separate explicit owner request. Keep 5.1 unchecked until both full
+  profiles are independently accepted; stop before 5.2. Accepted source remains
+  3,168/3,400 with 232 remaining and local 50/300/10 unchanged. Fifteen of twenty
+  tasks remain accepted; this plan review establishes no new runtime acceptance.
