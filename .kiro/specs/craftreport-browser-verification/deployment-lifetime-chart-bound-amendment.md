@@ -230,6 +230,11 @@ No requirement identifier is added or removed.
    - If the rule would exceed 240 s, or an acquisition takes 1.7 s per cell or
      more with host CPU below 30 %, stop: record the slowdown as an open
      finding and return to the owner. The bound is not raised to hide it.
+     Owner ruling, 2026-12-07 (after the first calibration run tripped this
+     condition): "per cell" means the median gap between consecutive cell
+     readbacks, the cadence used by the root-cause analysis; chart time divided
+     by the number of readbacks is recorded alongside it but does not decide
+     the condition.
    - Reference from retained data: slowest passing acquisition 59.6 s gives
      120 s.
 6. **Calibration procedure (part of task 4.4, after task 4.3).** Three

@@ -780,3 +780,39 @@ Deployments here are disposable verification infrastructure, not product release
   pass. Measured browser-verification source 3,415/3,900 LLOC including
   uncommitted task 5.1 edits; `evidence.py` 294/300, so further evidence work
   needs a module split first. Nineteen of twenty-five tasks are accepted.
+
+- Task 4.4 status, 2026-12-07 (working tree only; not reviewed, not committed,
+  not accepted). Part B code and unit tests are implemented test-first:
+  `Bounds.chart` (default 120 s) limits the whole chart acquisition while a
+  checkpoint observation stays on the action bound; a chart-stage timeout stays
+  `unresolved` and adds one observed entry with the bound in force, elapsed
+  time, completed readbacks and captures and the pending step; only a pending
+  receipt becomes `unresolved`; success writes `chart-<phase>-timing.json`.
+  Unit gate 382 passed and fast checks pass; measured source 3,458/3,900
+  including uncommitted task 5.1 edits. **Calibration stopped on the approved
+  stop condition and the runtime tests' chart value is not set; the four real
+  suites were not run.** Owner ruling: "per cell" is the median gap between
+  readbacks (recorded in the amendment). Measurements, visual suite with a
+  temporary 240 s limit, all runs passed:
+  with the six unrelated containers of the distribution running, one run,
+  host CPU 21.7 % beforehand: chart 68.1 s / 53.9 s, median gap 2.29 s /
+  1.74 s; with those containers stopped (owner permission; restarted
+  afterwards), three runs at 8.7 %, 40.2 % and 11.5 % CPU: chart 63.4/61.3,
+  56.8/58.8 and 49.2/52.0 s, median gap 2.16/2.05, 1.91/2.08 and 1.68/1.78 s.
+  The numeric rule would give 130 s (2 × 63.4 s rounded up), inside 120–240.
+  The other containers do not explain the slowdown: the ranges overlap, the
+  quietest run was among the slowest, and every run is slower than the
+  accepted October runs (1.31–1.56 s). The cause is open; pre-run host CPU does
+  not show it. Evidence:
+  `artifacts/browser-verification/task-4.4/calibration/` and
+  `calibration-no-other-containers/`. Open owner decision before task 4.4 can
+  continue: accept the current speed as the operating condition and apply the
+  rule's value, or investigate the slowdown first.
+
+- Text updates for the 3,900 calibration, 2026-12-07: the current-limit
+  statements in `design.md`, `.kiro/steering/engineering.md` and
+  `.kiro/steering/overview.md` were changed with the exact wording approved in
+  `second-budget-calibration-proposal.md` after task 4.6 was accepted;
+  historical forecasts are unchanged. (This note was committed in `85e3fd6`,
+  dropped by mistake in the task 4.5 commit `a31d9cf` and restored here; the
+  three wording files themselves were never changed in history.)
