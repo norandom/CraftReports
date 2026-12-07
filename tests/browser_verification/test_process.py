@@ -102,6 +102,7 @@ def test_real_native_group_or_session(
     def launch(
         argv: list[str],
         *,
+        stdin: int | None,
         stdout: int,
         stderr: int,
         text: bool,
@@ -109,9 +110,10 @@ def test_real_native_group_or_session(
         creationflags: int,
         start_new_session: bool,
     ) -> subprocess.Popen[str]:
-        launched.append({"creationflags": creationflags})
+        launched.append({"creationflags": creationflags, "stdin": stdin})
         return original(
             argv,
+            stdin=stdin,
             stdout=stdout,
             stderr=stderr,
             text=text,
@@ -125,6 +127,8 @@ def test_real_native_group_or_session(
         output = process.execute([PYTHON, "-c", code], time.monotonic() + 15)
     record_property("actual_native_observation", output)
     assert handles, "the actual production Popen must remain retained"
+    # Short commands keep the inherited default; only the attached client detaches stdin.
+    assert launched[0]["stdin"] is None
     if os.name == "nt":
         assert output == "0", "native helper must not create a console window"
         assert launched[0]["creationflags"] == (

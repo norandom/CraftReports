@@ -14,6 +14,7 @@ from scripts.browser_verification.config import Bounds, OwnedDeployment, RunConf
 from scripts.browser_verification.contracts import Succeeded
 
 from .release_pin import PIN
+from .test_deployment_hold import assert_owned_cleanup
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,10 +86,18 @@ def test_official_startup_and_failure_cleanup(
         result = asyncio.run(journey.startup(config, prepared.payload, registry))
         assert result.video and result.video.decoded_frame
         assert all(item.accepted for item in result.cleanup)
+        # The owned-WSL Compose client belongs to the deployment lease and stays open until close.
+        attached = state.client.token if state.client else None
+        assert (mode == "owned-wsl") == (attached is not None)
         assert all(
             item.close_state in ("sdk-closed", "graceful")
             for item in registry.tokens
-            if item.kind != "deployment"
+            if item.kind != "deployment" and item.token_id != attached
+        )
+        assert all(
+            item.close_state == "pending" and item.acquisition == "acquired"
+            for item in registry.tokens
+            if item.token_id == attached
         )
         if scenario in ("headed", "headless"):
             assert isinstance(result.readiness, Succeeded), result
@@ -107,3 +116,4 @@ def test_official_startup_and_failure_cleanup(
                 closed.model_dump_json(indent=2), encoding="utf-8"
             )
             assert closed.status == "graceful" and not closed.survivors
+            assert_owned_cleanup(registry, config.deployment.mode)

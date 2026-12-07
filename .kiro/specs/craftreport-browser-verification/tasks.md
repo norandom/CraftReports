@@ -295,7 +295,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 3.4, 4.0, 4.1_
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5_
 
-- [ ] 4.3 Keep the owned WSL deployment alive with a run-owned attached client
+- [x] 4.3 Keep the owned WSL deployment alive with a run-owned attached client
   - Apply deployment-lifetime-chart-bound-amendment.md part A. First run and
     record the real exit probe with this spec's recipe; if the attached client
     does not exit unforced with status 0 after its container is stopped, stop
@@ -694,3 +694,47 @@ Deployments here are disposable verification infrastructure, not product release
   unchanged. 3,400 stays enforced until task 4.6 is accepted. Measured before
   approval: 3,321 including uncommitted task 4.3 and 5.1 work. A re-forecast is
   required after task 5.1's Linux acceptance. Twenty-five tasks.
+
+- Task 4.3, 2026-12-07: implemented test-first by a separate implementer and
+  accepted after independent review (ACCEPT-WITH-FINDINGS, then a re-review of
+  the repairs ACCEPT-WITH-FINDINGS; record
+  `artifacts/browser-verification/task-4.3/independent-review.md`). Exit probe
+  first: with this spec's recipe (`restart: unless-stopped`, Docker 29.9.2,
+  Compose v5.6.1) the attached client exited by itself with status 0 after its
+  container was stopped. Control on the previous code, Debian `Stopped`
+  beforehand: after a 125 s idle lease the second asset verification was
+  refused (WinError 10061) while cleanup still reported graceful, which
+  confirms the diagnosed cause. After the change the owned WSL deployment is
+  started by a registered, attached client (stdin from the null device);
+  startup stays uncertain until the container is observed running; closure
+  stops and removes the exact owned containers and networks and then observes
+  the client's own unforced exit; continuity compares the container start
+  timestamp at acquisition and before stop and sets `unexpected_disconnect` on
+  a change, a missing container, an early client exit or a failed read, while
+  exact-ID closure always runs. `deployment-continuity.json` and `compose.log`
+  (last 64 KiB) are written into the run directory by the deployment's command
+  boundary in `process.py` (`retain`, `await_exit`), which `deployment.close`
+  alone calls; the amendment named `deployment.py`. All six owned-WSL
+  real-browser tests assert an accepted deployment finding, all process
+  findings accepted and exactly one accepted `compose-client` finding.
+  **Deviation from "adding assertions only" in `test_startup.py`:** the old
+  check run before the deployment is closed,
+  `assert all(item.close_state in ("sdk-closed", "graceful") for item in registry.tokens if item.kind != "deployment")`,
+  cannot hold under amendment A.1 because the client is a run-owned process
+  token that stays open for the whole lease; the first real headless run after
+  the change failed all three scenarios on exactly that line while the
+  then-inline cleanup assertions passed (`task-4.3/startup/attempt-1`). The
+  exclusion covers exactly the client's token and only in owned-wsl mode;
+  owned-linux is unchanged. Stronger checks replace it: the client exists
+  exactly in owned-wsl, every other non-deployment token is still `sdk-closed`
+  or `graceful`, the client token is pending and acquired at that point, and
+  after close `assert_owned_cleanup` requires the accepted deployment finding,
+  all process findings accepted and exactly one accepted client finding
+  (graceful, exit 0, observed exit, no force). Attempt 2 (before the review
+  repairs, inline assertions) passed 3 scenarios. Final code, 2026-12-07: the
+  hold test passed (193.5 s) and the headless startup suite passed 3 scenarios
+  (`task-4.3/final-code/`); the headed scenario stays MANUAL_VERIFY_REQUIRED.
+  Unit gate 336 passed; fast checks pass. Measured browser-verification source
+  3,321/3,400 LLOC including uncommitted task 5.1 edits; `deployment.py` 295,
+  `process.py` 169, `start` 50/50. The unaccepted task 5.1 edits stay
+  uncommitted. Seventeen of twenty-five tasks are accepted.

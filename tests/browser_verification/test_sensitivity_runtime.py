@@ -14,6 +14,7 @@ from scripts.browser_verification.contracts import Rejected, Succeeded
 from scripts.browser_verification.fixture import FixtureExpectation
 
 from .release_pin import PIN
+from .test_deployment_hold import assert_owned_cleanup
 from .test_roundtrip_runtime import FIXTURE, ROOT
 
 pytestmark = pytest.mark.integration
@@ -123,3 +124,4 @@ def test_actual_disconnected_edit_and_restored_roundtrip(
     assert_result(result, disconnected, config)
     assert len(suppressed) == int(disconnected)
     assert closed and closed.status == "graceful" and not closed.survivors
+    assert_owned_cleanup(registry, config.deployment.mode)

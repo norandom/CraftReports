@@ -25,7 +25,7 @@ from .contracts import (
     Succeeded,
     Value,
 )
-from .process import CommandScope, Registry, execute, scope
+from .process import Attached, CommandScope, Registry, attach, execute, retain, scope
 from .release import BundleIdentity, remaining
 
 RECIPE = Path(__file__).resolve().parents[2] / "docs/deployment/gridcraft/compose.yaml"
@@ -59,6 +59,8 @@ class DeploymentState:
     processes: list[subprocess.Popen[str]] = field(default_factory=list[subprocess.Popen[str]])
     acquisition_id: UUID | None = None
     acquired: bool = False
+    client: Attached | None = None
+    started_at: str | None = None
 
 
 def project_name(run_id: UUID) -> str:
@@ -274,7 +276,6 @@ def start(
         "-f",
         linux_path(override, selection.mode),
         "up",
-        "-d",
     ]
     # Compose interpolation is supplied inside the Linux invocation, never host shell text.
     env = [
@@ -284,20 +285,46 @@ def start(
         f"CRAFT_HTTP_PORT={port}",
     ]
     prefix = command(selection.mode)
+    argv = prefix[:-1] + env + [prefix[-1]] + arguments
     state.startup_uncertain = True
-    execute(prefix[:-1] + env + [prefix[-1]] + arguments, deadline)
+    if selection.mode == "owned-wsl":
+        # An attached client keeps the WSL distribution, and so the service, alive.
+        state.client = attach(argv, config.run_directory / "compose.log")
+        running(lease, state.client, deadline)
+    else:
+        execute(argv + ["-d"], deadline)
     state.startup_uncertain = False
     state.container_ids = containers(lease, deadline)
     state.network_ids = networks(lease, deadline)
-    validate_service(lease, state.container_ids, root, deadline)
+    state.started_at = validate_service(lease, state.container_ids, root, deadline)
+    if state.client and state.client.child.poll() is not None:
+        raise DeploymentError("compose client exited before validation")
     state.registry.mark_acquired(lease.resource_id)
     state.acquired = True
     return lease
 
 
+def running(lease: DeploymentLease, client: Attached, deadline: float) -> None:
+    while not run(
+        lease.mode,
+        [
+            "ps",
+            "-q",
+            "--filter",
+            "status=running",
+            "--filter",
+            "label=com.docker.compose.project=" + str(lease.project),
+        ],
+        deadline,
+    ):
+        if client.child.poll() is not None:
+            raise DeploymentError("compose client exited before the service ran")
+        time.sleep(min(0.1, remaining(deadline)))
+
+
 def validate_service(
     lease: DeploymentLease, ids: tuple[str, ...], root: Path, deadline: float
-) -> None:
+) -> str:
     if len(ids) != 1 or not owned(lease, ids[0], deadline):
         raise DeploymentError("created deployment ownership mismatch")
     data = json.loads(run(lease.mode, ["inspect", ids[0]], deadline))[0]
@@ -315,6 +342,7 @@ def validate_service(
         for item in ports
     ):
         raise DeploymentError("deployment port mismatch")
+    return str(data["State"]["StartedAt"])
 
 
 def prepare(
@@ -397,6 +425,31 @@ def close_containers(
     return status, exit_status, survivors + containers(lease, deadline), force
 
 
+def continuity(
+    state: DeploymentState, client: Attached, lease: DeploymentLease, deadline: float
+) -> dict[str, object]:
+    # Read before anything is stopped: a restart, missing container or client exit disconnects.
+    exited = client.child.poll() is not None
+    container = next(iter(state.container_ids), "")
+    try:
+        closure = (
+            json.loads(run(lease.mode, ["inspect", container], deadline))[0]["State"]["StartedAt"]
+            if container in run(lease.mode, ["ps", "-aq", "--no-trunc"], deadline).split()
+            else None
+        )
+    except (ValueError, OSError, subprocess.SubprocessError):
+        # An unreadable start timestamp is unconfirmed continuity; exact-ID closure still runs.
+        closure = None
+    return {
+        "container_id": container or None,
+        "started_at_acquisition": state.started_at,
+        "started_at_closure": closure,
+        "client_launched": client.launched,
+        "client_exited_during_lease": exited,
+        "unexpected_disconnect": exited or closure is None or closure != state.started_at,
+    }
+
+
 def close_owned(state: DeploymentState, bound: float) -> CleanupFinding:
     lease = state.lease
     if lease is None:
@@ -407,8 +460,10 @@ def close_owned(state: DeploymentState, bound: float) -> CleanupFinding:
     started = time.monotonic()
     deadline = started + bound
     force = False
+    record: dict[str, object] = {}
     try:
         if lease.project is not None:
+            record = continuity(state, state.client, lease, deadline) if state.client else {}
             status, exit_status, survivors, force = close_containers(state, lease, deadline)
             survivors += close_networks(state, lease, deadline)
             if survivors:
@@ -422,6 +477,8 @@ def close_owned(state: DeploymentState, bound: float) -> CleanupFinding:
         survivors = tuple(dict.fromkeys((*survivors, str(lease.project))))
     if lease.project is not None and exit_status is None:
         status = "failed"
+    if state.client is not None:
+        record = retain(state.client, record, deadline)
     finding = CleanupFinding(
         resource_id=lease.resource_id,
         owner_run=lease.owner_run,
@@ -439,6 +496,7 @@ def close_owned(state: DeploymentState, bound: float) -> CleanupFinding:
         finished=time.monotonic(),
         acquisition_state="acquired" if state.acquired else "partial",
         observed_force=force,
+        unexpected_disconnect=bool(record.get("unexpected_disconnect")),
         container_ids=state.container_ids,
         network_ids=state.network_ids,
     )

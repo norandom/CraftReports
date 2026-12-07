@@ -220,6 +220,12 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
             "pillow==12.3.0",
         ),
     )
+    deployments = [item for item in registry.findings if item.resource_kind == "deployment"]
+    assert len(deployments) == 1 and deployments[0].accepted, deployments
+    processes = [item for item in registry.findings if item.resource_kind == "process"]
+    assert processes and all(item.accepted for item in processes), processes
+    attached = [item for item in processes if "compose-client" in item.identity]
+    assert len(attached) == (1 if config.deployment.mode == "owned-wsl" else 0), attached
     if not disconnected:
         prove_missing_open_reopen_files(inputs, result, registry)
     final = packet.finalize(inputs, result, registry.tokens)

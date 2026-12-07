@@ -23,6 +23,7 @@ from scripts.browser_verification.contracts import Rejected, Succeeded
 from scripts.browser_verification.fixture import FixtureExpectation
 
 from .release_pin import PIN
+from .test_deployment_hold import assert_owned_cleanup
 
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
@@ -158,3 +159,4 @@ def test_actual_save_inspect_and_fresh_reopen(fault: str, monkeypatch: pytest.Mo
                 closed.model_dump_json(indent=2), encoding="utf-8"
             )
             assert closed.status == "graceful" and not closed.survivors
+            assert_owned_cleanup(registry, config.deployment.mode)
