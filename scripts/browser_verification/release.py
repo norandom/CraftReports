@@ -30,6 +30,7 @@ from .contracts import (
 )
 
 LATEST = "https://api.github.com/repos/storytold/gridcraft/releases/latest"
+TAGS = "https://api.github.com/repos/storytold/gridcraft/releases/tags/"
 PUBLIC = "https://github.com/storytold/gridcraft/releases/"
 MAX_ARCHIVE = 64 * 1024 * 1024
 MAX_EXPANDED = 256 * 1024 * 1024
@@ -121,17 +122,34 @@ def fetch(client: httpx.Client, url: str, limit: int, deadline: float) -> bytes:
     raise ValueError("download unavailable")
 
 
+def source(config: RunConfig) -> str:
+    return TAGS + config.release_tag if config.release_tag else LATEST
+
+
+def lookup(client: httpx.Client, config: RunConfig) -> bytes:
+    deadline = time.monotonic() + config.bounds.readiness
+    try:
+        return fetch(client, source(config), 1024 * 1024, deadline)
+    except ReleaseError:
+        if config.release_tag:
+            raise ValueError("tagged metadata bound exceeded") from None
+        raise
+
+
 def select(config: RunConfig, data: bytes) -> ReleaseIdentity:
     metadata = Metadata.model_validate_json(data)
+    if config.release_tag not in (None, metadata.tag_name):
+        raise ReleaseError("returned release does not match configured tag")
+    kind = "tagged" if config.release_tag else "latest"
     version = Version(metadata.tag_name.removeprefix("v"))
     if metadata.draft or metadata.prerelease or version.is_prerelease or version.is_devrelease:
-        raise ReleaseError("latest release is not stable")
+        raise ReleaseError(f"{kind} release is not stable")
     if version < Version("0.6.1"):
-        raise ReleaseError("latest release is older than 0.6.1")
+        raise ReleaseError(f"{kind} release is older than 0.6.1")
     name = f"gridcraft-web-{version}.zip"
     assets = [asset for asset in metadata.assets if asset.name == name]
     if len(assets) != 1:
-        raise ReleaseError("latest release requires one unique prebuilt web asset")
+        raise ReleaseError(f"{kind} release requires one unique prebuilt web asset")
     asset = assets[0]
     release_url = PUBLIC + "tag/" + metadata.tag_name
     asset_url = PUBLIC + "download/" + metadata.tag_name + "/" + name
@@ -144,6 +162,7 @@ def select(config: RunConfig, data: bytes) -> ReleaseIdentity:
         raise ReleaseError("published and configured trusted digests disagree")
     return ReleaseIdentity(
         version=str(version),
+        source=source(config),
         release_url=release_url,
         acquired_at=datetime.now(UTC),
         published_at=metadata.published_at,
@@ -152,7 +171,9 @@ def select(config: RunConfig, data: bytes) -> ReleaseIdentity:
         asset_url=asset_url,
         size=asset.size,
         sha256=digest,
-        trust_source=LATEST if asset.digest else config.trust_source or "",
+        trust_source=LATEST
+        if asset.digest and not config.release_tag
+        else config.trust_source or "",
         bound=config.bounds.readiness,
     )
 
@@ -164,15 +185,12 @@ def resolve_release(
         if client is None:
             with httpx.Client() as owned:
                 return resolve_release(config, client=owned)
-        return Succeeded(
-            payload=select(
-                config,
-                fetch(client, LATEST, 1024 * 1024, time.monotonic() + config.bounds.readiness),
-            )
-        )
+        return Succeeded(payload=select(config, lookup(client, config)))
     except ReleaseError as error:
         return reject(str(error))
     except (httpx.HTTPError, ValueError, ValidationError):
+        if config.release_tag:
+            return reject("tagged release lookup or metadata rejected; no fallback")
         return reject("latest lookup or metadata rejected; no cached fallback")
 
 

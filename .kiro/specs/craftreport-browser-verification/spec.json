@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-11-30T12:40:00Z",
+  "updated_at": "2026-12-07T12:30:00Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -200,7 +200,7 @@
     "pending_tasks": 6,
     "major_groups": 7,
     "budgets_unchanged": true,
-    "implementation_status": "not-started",
+    "implementation_status": "implemented-task-2.5; independent review ACCEPT-WITH-FINDINGS",
     "original_review_and_amendment_records_retained_as_historical": true,
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {
@@ -209,6 +209,14 @@
       "tasks_sha256": "03caa6b552778eb1721f689a29df39d21c1d9e8abfed971992c03ec5c684fcd3",
       "amendment_sha256": "3d7711a43552877dc33ae11a19aad19e50905acab90422f622e6141b27e5b2f6",
       "review_sha256": "989bd8c63b47032df8b6e38026025e051e0d1a8f70c2b8e983c1428574aa6464"
+    },
+    "task_2_5": {
+      "accepted_at": "2026-12-07",
+      "review_reference": "artifacts/browser-verification/task-2.5/independent-review.md",
+      "accepted_tasks_after": 16,
+      "pending_tasks_after": 5,
+      "measured_source_lloc_task_2_5_only_tree": 3189,
+      "real_browser_suites_under_pin": "release stage passes; 3 of 6 suites pass; 3 unstable, cause undetermined"
     }
   }
 }

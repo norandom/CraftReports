@@ -13,6 +13,7 @@ from scripts.browser_verification.config import Bounds, OwnedDeployment, RunConf
 from scripts.browser_verification.contracts import Rejected, Succeeded
 from scripts.browser_verification.fixture import FixtureExpectation
 
+from .release_pin import PIN
 from .test_roundtrip_runtime import FIXTURE, ROOT
 
 pytestmark = pytest.mark.integration
@@ -72,6 +73,7 @@ def test_actual_disconnected_edit_and_restored_roundtrip(
         output_root=root.resolve(),
         headed=False,
         bounds=Bounds(action=60, cleanup=60),
+        **PIN,
     )
     config.run_directory.mkdir(parents=True)
     (config.run_directory / "variant.json").write_text(

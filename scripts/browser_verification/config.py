@@ -6,9 +6,15 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from .contracts import AbsolutePath, Origin, Positive, Sha256, Text, Value
+
+# Stable official tags only; this exact text is the only value placed into a request URL.
+ReleaseTag = Annotated[
+    str,
+    StringConstraints(strict=True, pattern=r"^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"),
+]
 
 
 class Bounds(Value):
@@ -48,12 +54,15 @@ class RunConfig(Value):
     output_root: AbsolutePath
     trusted_release_sha256: Sha256 | None = None
     trust_source: Text | None = None
+    release_tag: ReleaseTag | None = None
     predecessor_run: UUID | None = None
 
     @model_validator(mode="after")
     def paired_trust(self) -> RunConfig:
         if (self.trusted_release_sha256 is None) != (self.trust_source is None):
             raise ValueError("trusted release digest and provenance must be supplied together")
+        if self.release_tag is not None and self.trusted_release_sha256 is None:
+            raise ValueError("release tag requires trusted release digest and provenance")
         if self.predecessor_run == self.run_id:
             raise ValueError("recovery must have a distinct run identity")
         return self

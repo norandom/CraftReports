@@ -16,6 +16,8 @@ from scripts.browser_verification.config import Bounds, OwnedDeployment, RunConf
 from scripts.browser_verification.contracts import Rejected, Succeeded, TargetIdentity
 from scripts.browser_verification.fixture import FixtureExpectation
 
+from .release_pin import PIN
+
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/browser_verification"
@@ -192,6 +194,7 @@ def test_actual_fixture_and_single_edit(scenario: str, monkeypatch: pytest.Monke
         # Eleven independently copied references/values plus screenshots take ~20s here.
         # This explicit host calibration is a deadline, not a performance acceptance limit.
         bounds=Bounds(action=60, cleanup=60),
+        **PIN,
     )
     config.run_directory.mkdir(parents=True)
     selected = release.resolve_release(config)

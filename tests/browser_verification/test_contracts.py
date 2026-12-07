@@ -284,3 +284,68 @@ def test_configuration_trust_and_recovery_identity(tmp_path: Path) -> None:
     ):
         with pytest.raises(ValidationError):
             RunConfig.model_validate(config.model_dump() | changes)
+
+
+TRUST = {"trusted_release_sha256": "f" * 64, "trust_source": "operator independently verified"}
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "0.7.0",
+        "V0.7.0",
+        "v0.7",
+        "v0.7.0.1",
+        "v00.7.0",
+        "v0.07.0",
+        "v0.7.00",
+        "v0.7.0-rc1",
+        "v0.7.0rc1",
+        "nightly-2026-11-30",
+        "latest",
+        "v0.7.0/../latest",
+        "v0.7.0?x=1",
+        "v0.７.0",
+        "v0.7.0\n",
+        "v0.7.0 ",
+        " v0.7.0",
+        "\tv0.7.0",
+        "",
+    ],
+)
+def test_malformed_release_tag_fails_configuration(tmp_path: Path, tag: str) -> None:
+    raw = {"deployment": {"mode": "owned-linux"}, "output_root": tmp_path} | TRUST
+    with pytest.raises(ValidationError) as error:
+        RunConfig.model_validate(raw | {"release_tag": tag})
+    assert [(item["loc"], item["type"]) for item in error.value.errors()] == [
+        (("release_tag",), "string_pattern_mismatch")
+    ]
+    with pytest.raises(ValidationError) as error:
+        RunConfig.model_validate(raw | {"release_tag": tag.encode("utf-8")})
+    assert [item["loc"] for item in error.value.errors()] == [("release_tag",)]
+    assert error.value.errors()[0]["type"] != "extra_forbidden"
+
+
+def test_release_tag_requires_trusted_digest_and_provenance(tmp_path: Path) -> None:
+    raw = {"deployment": {"mode": "owned-linux"}, "output_root": tmp_path, "release_tag": "v0.7.0"}
+    for trust in ({}, {"trusted_release_sha256": "f" * 64}, {"trust_source": "operator"}):
+        with pytest.raises(ValidationError) as error:
+            RunConfig.model_validate(raw | trust)
+        assert "release_tag" not in {item["loc"][0] for item in error.value.errors() if item["loc"]}
+    with pytest.raises(ValidationError, match="release tag requires"):
+        RunConfig.model_validate(raw)
+    for tag in ("v0.7.0", "v0.0.0", "v10.20.300"):
+        config = RunConfig.model_validate(raw | TRUST | {"release_tag": tag})
+        assert config.release_tag == tag
+        assert RunConfig.model_validate(config.model_dump()) == config
+    assert RunConfig.model_validate(raw | TRUST | {"release_tag": None}).release_tag is None
+
+
+@pytest.mark.parametrize("tag", [b"v0.7.0", bytearray(b"v0.7.0"), 7, 7.0])
+def test_release_tag_must_be_text(tmp_path: Path, tag: object) -> None:
+    raw = {"deployment": {"mode": "owned-linux"}, "output_root": tmp_path} | TRUST
+    with pytest.raises(ValidationError) as error:
+        RunConfig.model_validate(raw | {"release_tag": tag})
+    assert [(item["loc"], item["type"]) for item in error.value.errors()] == [
+        (("release_tag",), "string_type")
+    ]

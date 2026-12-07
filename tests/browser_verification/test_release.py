@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import stat
 import time
 import zipfile
@@ -14,6 +15,10 @@ import pytest
 from scripts.browser_verification import release
 from scripts.browser_verification.config import OwnedDeployment, RunConfig
 from scripts.browser_verification.contracts import Rejected, Succeeded
+
+from .release_pin import PIN
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def archive() -> bytes:
@@ -312,6 +317,182 @@ def test_official_url_identity_and_metadata_limits(tmp_path: Path) -> None:
     assert isinstance(result, Rejected)
     assert "identity" in result.finding.observed[0]
     assert "secret" not in result.model_dump_json()
+
+
+TAG_URL = "https://api.github.com/repos/storytold/gridcraft/releases/tags/v0.7.0"
+PIN_SOURCE = PIN["trust_source"]
+
+
+def tagged(tmp_path: Path, payload: bytes, tag: str = "v0.7.0") -> RunConfig:
+    return RunConfig(
+        deployment=OwnedDeployment(mode="owned-linux"),
+        output_root=tmp_path,
+        release_tag=tag,
+        trusted_release_sha256=hashlib.sha256(payload).hexdigest(),
+        trust_source=PIN_SOURCE,
+    )
+
+
+def test_tagged_release_requests_only_tag_url(tmp_path: Path) -> None:
+    payload = archive()
+    requests: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(str(request.url))
+        if str(request.url) == TAG_URL:
+            return httpx.Response(200, content=metadata(payload))
+        return httpx.Response(200, content=payload)
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        selected = release.resolve_release(tagged(tmp_path, payload), client=client)
+        assert isinstance(selected, Succeeded), selected
+        acquired = release.acquire(selected.payload, tmp_path / "cache", client=client)
+    assert isinstance(acquired, Succeeded), acquired
+    identity = selected.payload
+    assert requests == [TAG_URL, release.PUBLIC + "download/v0.7.0/gridcraft-web-0.7.0.zip"]
+    assert identity.source == TAG_URL
+    assert identity.trust_source == PIN_SOURCE
+    assert identity.sha256 == hashlib.sha256(payload).hexdigest()
+    assert identity.release_url == release.PUBLIC + "tag/v0.7.0"
+    assert (identity.version, identity.asset_name) == ("0.7.0", "gridcraft-web-0.7.0.zip")
+    assert "latest" not in selected.model_dump_json().lower()
+    assert "latest" not in acquired.model_dump_json().lower()
+
+
+@pytest.mark.parametrize("digest", ["auto", None])
+def test_tagged_release_with_and_without_publisher_digest(
+    tmp_path: Path, digest: str | None
+) -> None:
+    payload = archive()
+    requests: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(str(request.url))
+        return httpx.Response(200, content=metadata(payload, digest=digest))
+
+    config = tagged(tmp_path, payload)
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        selected = release.resolve_release(config, client=client)
+    assert isinstance(selected, Succeeded), selected
+    identity = selected.payload
+    assert requests == [TAG_URL]
+    assert identity.source == TAG_URL
+    assert identity.trust_source == PIN_SOURCE
+    assert identity.sha256 == config.trusted_release_sha256
+    assert "latest" not in selected.model_dump_json().lower()
+
+
+def test_tag_less_identity_values_are_unchanged(tmp_path: Path) -> None:
+    payload = archive()
+    requests: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(str(request.url))
+        return httpx.Response(200, content=metadata(payload))
+
+    published = RunConfig(deployment=OwnedDeployment(mode="owned-linux"), output_root=tmp_path)
+    configured = RunConfig.model_validate(
+        published.model_dump()
+        | {"trusted_release_sha256": hashlib.sha256(payload).hexdigest(), "trust_source": "op"}
+    )
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        first = release.resolve_release(published, client=client)
+        second = release.resolve_release(configured, client=client)
+    assert isinstance(first, Succeeded) and isinstance(second, Succeeded)
+    assert requests == [release.LATEST, release.LATEST]
+    assert (first.payload.source, first.payload.trust_source) == (release.LATEST, release.LATEST)
+    assert (second.payload.source, second.payload.trust_source) == (release.LATEST, release.LATEST)
+
+
+def draft(data: bytes) -> bytes:
+    return data.replace(b'"draft": false', b'"draft": true')
+
+
+@pytest.mark.parametrize(
+    "case,reason",
+    [
+        ("other-tag", "returned release does not match configured tag"),
+        ("unknown-tag", "tagged release lookup or metadata rejected; no fallback"),
+        ("http", "tagged release lookup or metadata rejected; no fallback"),
+        ("timeout", "tagged release lookup or metadata rejected; no fallback"),
+        ("raw-metadata", "tagged release lookup or metadata rejected; no fallback"),
+        ("oversized-metadata", "tagged release lookup or metadata rejected; no fallback"),
+        ("disagree", "published and configured trusted digests disagree"),
+        ("invalid-digest", "missing or invalid independent trusted release digest"),
+        ("too-old", "tagged release is older than 0.6.1"),
+        ("prerelease", "tagged release is not stable"),
+        ("draft", "tagged release is not stable"),
+        ("missing-asset", "tagged release requires one unique prebuilt web asset"),
+        ("duplicate-asset", "tagged release requires one unique prebuilt web asset"),
+        ("url-identity", "official release URL identity mismatch"),
+    ],
+)
+def test_tagged_release_rejects_without_fallback(tmp_path: Path, case: str, reason: str) -> None:
+    payload = archive()
+    tag = "v0.6.0" if case == "too-old" else "v0.7.0"
+    bodies = {
+        "other-tag": metadata(payload, tag="v0.20.0"),
+        "raw-metadata": b"secret credential rawpayload",
+        "oversized-metadata": metadata(payload) + b" " * (1024 * 1024),
+        "disagree": metadata(payload, digest="sha256:" + "a" * 64),
+        "invalid-digest": metadata(payload, digest="md5:" + "a" * 64),
+        "too-old": metadata(payload, tag="v0.6.0"),
+        "prerelease": metadata(payload, stable=False),
+        "draft": draft(metadata(payload)),
+        "missing-asset": metadata(payload, count=0),
+        "duplicate-asset": metadata(payload, count=2),
+        "url-identity": metadata(payload).replace(b"https://github.com/", b"https://evil.invalid/"),
+    }
+    requests: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(str(request.url))
+        if case == "timeout":
+            raise httpx.ReadTimeout("secret credential rawpayload", request=request)
+        if case in ("unknown-tag", "http"):
+            status = 404 if case == "unknown-tag" else 503
+            return httpx.Response(status, content=b"secret credential rawpayload")
+        return httpx.Response(200, content=bodies[case])
+
+    (tmp_path / "older.zip").write_bytes(payload)
+    config = tagged(tmp_path, payload, tag)
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        outcome = release.resolve_release(config, client=client)
+    assert isinstance(outcome, Rejected), outcome
+    assert outcome.finding.stage == "release"
+    assert outcome.finding.observed == (reason,)
+    assert requests and set(requests) == {TAG_URL.replace("v0.7.0", tag)}
+    assert release.LATEST not in requests
+    assert "latest" not in outcome.model_dump_json().lower()
+    assert "secret" not in outcome.model_dump_json()
+
+
+@pytest.mark.integration
+def test_official_tagged_pin_resolves_and_acquires() -> None:
+    root = ROOT / "artifacts/browser-verification/task-2.5"
+    config = RunConfig(deployment=OwnedDeployment(mode="owned-linux"), output_root=root, **PIN)
+    assert PIN["release_tag"] == "v0.7.0"
+    selected = release.resolve_release(config)
+    assert isinstance(selected, Succeeded), selected
+    identity = selected.payload
+    assert identity.version == "0.7.0"
+    assert identity.source == TAG_URL
+    assert identity.release_url == release.PUBLIC + "tag/v0.7.0"
+    assert identity.asset_name == "gridcraft-web-0.7.0.zip"
+    assert identity.sha256 == PIN["trusted_release_sha256"]
+    assert identity.trust_source == PIN_SOURCE
+    assert "latest" not in identity.model_dump_json().lower()
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "release.json").write_text(selected.model_dump_json(indent=2), encoding="utf-8")
+    cache = Path(
+        os.environ.get(
+            "CRAFTREPORT_BROWSER_CACHE", str(ROOT / "artifacts/browser-verification/cache")
+        )
+    )
+    acquired = release.acquire(identity, cache.resolve())
+    assert isinstance(acquired, Succeeded), acquired
+    assert acquired.payload.release == identity
+    (root / "bundle.json").write_text(acquired.model_dump_json(indent=2), encoding="utf-8")
 
 
 def test_trusted_archive_with_malformed_deflate_is_rejected(tmp_path: Path) -> None:

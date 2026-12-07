@@ -25,6 +25,7 @@ from scripts.browser_verification.evidence import decode_video
 from scripts.browser_verification.fixture import FixtureExpectation
 from scripts.browser_verification.lifecycle import SDKResources
 
+from .release_pin import PIN
 from .test_roundtrip_runtime import FIXTURE, ROOT
 
 pytestmark = pytest.mark.integration
@@ -142,6 +143,7 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
         output_root=root,
         headed=False,
         bounds=Bounds(action=60, cleanup=60),
+        **PIN,
     )
     config.run_directory.mkdir(parents=True)
     paths = sorted(

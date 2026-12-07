@@ -122,7 +122,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 1.2, 2.2, 2.3_
   - _Requirements: 1.5, 1.6, 2.4, 2.6, 3.5, 3.6, 3.7, 5.3, 5.4, 6.6, 7.1_
 
-- [ ] 2.5 Resolve an explicitly tagged official release and apply the approved pin
+- [x] 2.5 Resolve an explicitly tagged official release and apply the approved pin
   - Apply explicit-tag-pin-amendment.md. Add the optional validated release tag
     to RunConfig; a tag requires the trusted digest and provenance and any other
     tag text fails before network access.
@@ -493,3 +493,27 @@ Deployments here are disposable verification infrastructure, not product release
   profiles are independently accepted; stop before 5.2. Accepted source remains
   3,168/3,400 with 232 remaining and local 50/300/10 unchanged. Fifteen of twenty
   tasks remain accepted; this plan review establishes no new runtime acceptance.
+
+- Task 2.5, 2026-12-07: implemented test-first by a separate implementer and
+  accepted after independent fresh-context review (ACCEPT-WITH-FINDINGS, Minor
+  and FYI only; record `artifacts/browser-verification/task-2.5/independent-review.md`).
+  `RunConfig.release_tag` accepts only `vN.N.N` text and requires the trusted
+  digest and provenance; with a tag the resolver requests only that tag's
+  official metadata, requires the returned tag to match, records the tag
+  metadata URL as source and the configured provenance as trust source, and
+  never falls back to latest or a cache. The tag-less path is unchanged
+  (reviewer compared it with the previous resolver across 72 scenarios). The
+  two Minor test gaps (strict tag typing; tagged success without a publisher
+  digest) were closed afterwards with added tests that were not re-reviewed.
+  The integration test resolved and acquired official `v0.7.0` through the tag
+  path while upstream latest was `v0.20.0`; the reviewer's fresh download hashed
+  to the pinned digest. This commit contains only the 2.5 delta: measured on
+  that tree, browser verification is 3,189/3,400 LLOC with no violations and
+  298 non-integration tests pass; the unaccepted task 5.1 edits in the same
+  files stay uncommitted. Sixteen of twenty-one tasks are accepted.
+  Not established by this task: the six real-browser suites now carry the pin,
+  and in headless runs on 2026-12-07 the release stage passed every time, but
+  only startup, interaction and visual passed; round trip, sensitivity and
+  packet failed intermittently at readiness or chart observation, cause not
+  yet determined (`artifacts/browser-verification/task-2.5/real-browser-2026-12-07/`).
+  The headed startup scenario was not run (MANUAL_VERIFY_REQUIRED).

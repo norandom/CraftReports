@@ -13,6 +13,8 @@ from scripts.browser_verification import browser, deployment, journey, release
 from scripts.browser_verification.config import Bounds, OwnedDeployment, RunConfig
 from scripts.browser_verification.contracts import Succeeded
 
+from .release_pin import PIN
+
 pytestmark = pytest.mark.integration
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,11 +27,11 @@ def official() -> Iterator[release.BundleIdentity]:
         )
     )
     mode = "owned-wsl" if platform.system() == "Windows" else "owned-linux"
-    config = RunConfig(deployment=OwnedDeployment(mode=mode), output_root=root.resolve())
+    config = RunConfig(deployment=OwnedDeployment(mode=mode), output_root=root.resolve(), **PIN)
     selected = release.resolve_release(config)
     assert isinstance(selected, Succeeded), selected
     root.mkdir(parents=True, exist_ok=True)
-    (root / "latest-release.json").write_text(selected.model_dump_json(indent=2), encoding="utf-8")
+    (root / "release.json").write_text(selected.model_dump_json(indent=2), encoding="utf-8")
     cache = Path(
         os.environ.get(
             "CRAFTREPORT_BROWSER_CACHE", str(ROOT / "artifacts/browser-verification/cache")
@@ -55,6 +57,7 @@ def test_official_startup_and_failure_cleanup(
         output_root=root.resolve(),
         headed=scenario == "headed",
         bounds=Bounds(action=10, cleanup=60),
+        **PIN,
     )
     registry = journey.ResourceRegistry(config.run_id)
     state = deployment.DeploymentState(registry)
