@@ -1,17 +1,27 @@
 """Real source fixtures exercise the approved browser-only aggregate budget."""
 
+import contextlib
+import io
+import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from check_quality import check
+from check_quality import check, main
+from quality_policy import load_ownership, load_policy
 
 ROOT = Path(__file__).resolve().parents[2]
-APPROVAL = ".kiro/specs/craftreport-browser-verification/lifecycle-evidence-budget-amendment.md"
-PREVIOUS_APPROVAL = ".kiro/specs/craftreport-browser-verification/budget-amendment.md"
+SPEC = ".kiro/specs/craftreport-browser-verification"
+APPROVAL = f"{SPEC}/second-budget-calibration-proposal.md"
+PREVIOUS_APPROVALS = (
+    f"{SPEC}/lifecycle-evidence-budget-amendment.md",
+    f"{SPEC}/budget-amendment.md",
+)
 ENTRY = (
     '\n[[capability_limits.entries]]\ncapability_id = "browser-verification"\n'
-    'rule = "capability-lloc"\nvalue = 3400\napproved = true\nowner = "project-owner"\n'
+    'rule = "capability-lloc"\nvalue = 3900\napproved = true\nowner = "project-owner"\n'
     'rationale = "Reviewed browser calibration"\n'
     f'approval_reference = "{APPROVAL}"\n'
 )
@@ -25,7 +35,8 @@ class BrowserBudgetTests(unittest.TestCase):
         self.policy = (ROOT / "quality.toml").read_text(encoding="utf-8")
         self.policy = self.policy.split("\n[capability_limits]")[0] + ENTRY
         self.write("quality.toml", self.policy)
-        self.write(APPROVAL, (ROOT / APPROVAL).read_text(encoding="utf-8"))
+        for reference in (APPROVAL, *PREVIOUS_APPROVALS):
+            self.write(reference, (ROOT / reference).read_text(encoding="utf-8"))
         self.write(
             "breadth.toml",
             '[capability.application]\nowner = ["src"]\n'
@@ -45,16 +56,26 @@ class BrowserBudgetTests(unittest.TestCase):
         for index, start in enumerate(range(0, total, 300)):
             self.write(f"{prefix}/part{index}.py", "x = 1\n" * min(300, total - start))
 
+    def test_actual_policy_enforces_approved_browser_limit(self) -> None:
+        policy = load_policy(ROOT, load_ownership(ROOT))
+        self.assertEqual(policy.capability_limit("browser-verification"), 3900)
+        (entry,) = (
+            item
+            for item in policy.capability_limits
+            if item.capability_id == "browser-verification"
+        )
+        self.assertEqual(entry.approval_reference, APPROVAL)
+
     def test_browser_boundary_helpers_recipe_and_move_count_once(self) -> None:
-        self.source("scripts/browser_verification/helpers", 3399)
+        self.source("scripts/browser_verification/helpers", 3899)
         report = check(self.root)
         self.assertEqual(report.errors + report.violations, [])
-        self.assertEqual(report.production_capabilities, {"browser-verification": 3399})
+        self.assertEqual(report.production_capabilities, {"browser-verification": 3899})
         self.write("scripts/examples/verify_gridcraft_browser.py", "x = 1\n")
         self.write("tests/browser_verification/test_large.py", "x = 1\n" * 3000)
         report = check(self.root)
         self.assertEqual(report.errors + report.violations, [])
-        self.assertEqual(report.production_capabilities, {"browser-verification": 3400})
+        self.assertEqual(report.production_capabilities, {"browser-verification": 3900})
         self.assertEqual(report.test_capabilities, {"browser-verification": 3000})
         extra = self.write("scripts/browser_verification/extra.py", "x = 1\n")
         moved = self.root / "scripts/browser_verification/nested/tests/extra.py"
@@ -62,11 +83,26 @@ class BrowserBudgetTests(unittest.TestCase):
         extra.rename(moved)
         report = check(self.root)
         self.assertEqual(report.errors, [])
-        self.assertEqual(report.production_capabilities, {"browser-verification": 3401})
+        self.assertEqual(report.production_capabilities, {"browser-verification": 3901})
         self.assertEqual(
-            [(v.rule, v.message) for v in report.violations], [("capability-lloc", "3401 > 3400")]
+            [(v.rule, v.message) for v in report.violations], [("capability-lloc", "3901 > 3900")]
         )
         self.assertEqual(report.waived, [])
+
+    def test_limits_ignore_environment_and_command_line(self) -> None:
+        self.source("scripts/browser_verification", 3901)
+        names = ("MAX_CAPABILITY_LLOC", "CAPABILITY_LLOC", "BROWSER_VERIFICATION_CAPABILITY_LLOC")
+        with mock.patch.dict(os.environ, dict.fromkeys(names, "5000")):
+            report = check(self.root)
+        self.assertEqual([v.message for v in report.violations], ["3901 > 3900"])
+        argv = ["check_quality.py", "--root", str(self.root), "--max-capability-lloc", "5000"]
+        with (
+            mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stderr(io.StringIO()),
+            self.assertRaises(SystemExit) as raised,
+        ):
+            main()
+        self.assertEqual(raised.exception.code, 2)
 
     def test_other_capability_keeps_default(self) -> None:
         self.source("src", 1500)
@@ -128,18 +164,18 @@ class BrowserBudgetTests(unittest.TestCase):
             ('capability_id = "browser-verification"', 'capability_id = "*"'),
             ('rule = "capability-lloc"', 'rule = "module-lloc"'),
             ('rule = "capability-lloc"', 'rule = "*"'),
-            ("value = 3400", "value = 0"),
-            ("value = 3400", "value = -1"),
-            ("value = 3400", "value = true"),
-            ("value = 3400", "value = 3400.0"),
-            ("value = 3400", 'value = "3400"'),
-            ("value = 3400", "value = 3401"),
-            ("value = 3400", "value = 2800"),
+            *(
+                ("value = 3900", f"value = {value}")
+                for value in ("0", "-1", "true", "3900.0", '"3900"', "3901", "3400", "2800")
+            ),
             ('owner = "project-owner"', 'owner = " "'),
             ('rationale = "Reviewed browser calibration"', 'rationale = ""'),
             (f'approval_reference = "{APPROVAL}"', 'approval_reference = ""'),
             (f'approval_reference = "{APPROVAL}"', 'approval_reference = "README.md"'),
-            (f'approval_reference = "{APPROVAL}"', f'approval_reference = "{PREVIOUS_APPROVAL}"'),
+            *(
+                (f'approval_reference = "{APPROVAL}"', f'approval_reference = "{previous}"')
+                for previous in PREVIOUS_APPROVALS
+            ),
         )
         for old, new in replacements:
             with self.subTest(new=new):
@@ -158,9 +194,12 @@ class BrowserBudgetTests(unittest.TestCase):
             self.policy.replace("[[capability_limits.entries]]", "[capability_limits.entries]"),
             self.policy + 'exact_path_or_rule = "*"\n',
             self.policy.replace("approved = true\nowner", "approved = false\nowner"),
-            self.policy.replace(
-                f'budget_amendment_reference = "{APPROVAL}"',
-                f'budget_amendment_reference = "{PREVIOUS_APPROVAL}"',
+            *(
+                self.policy.replace(
+                    f'\nbudget_amendment_reference = "{APPROVAL}"',
+                    f'\nbudget_amendment_reference = "{previous}"',
+                )
+                for previous in PREVIOUS_APPROVALS
             ),
             self.policy.replace('owner = "project-owner"\n', ""),
             self.policy.replace('rationale = "Reviewed browser calibration"\n', ""),

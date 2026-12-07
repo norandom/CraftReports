@@ -14,9 +14,9 @@ CAPABILITY_LIMITS = {
         ".kiro/specs/craftreport-report-model-packs/adapter-budget-calibration-amendment.md",
     ),
     "browser-verification": (
-        3400,
+        3900,
         "browser-verification",
-        ".kiro/specs/craftreport-browser-verification/lifecycle-evidence-budget-amendment.md",
+        ".kiro/specs/craftreport-browser-verification/second-budget-calibration-proposal.md",
     ),
     "snapshot-storage": (
         2000,

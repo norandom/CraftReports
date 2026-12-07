@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-07T18:00:00Z",
+  "updated_at": "2026-12-07T18:40:00Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -311,8 +311,10 @@
     ],
     "order": "4.3, then 4.6 before 4.4 and 4.5",
     "stop_after": "4.6",
-    "gate_implemented": false,
+    "gate_implemented": true,
     "measured_before_approval": 3321,
+    "measured_source_lloc_at_commit": 3283,
+    "measured_source_lloc_with_uncommitted_5_1": 3321,
     "forecast": {
       "low": 3506,
       "high": 3820,
@@ -321,14 +323,18 @@
     "reforecast_after": "linux_profile_accepted",
     "reforecast_stop": "stop before any change that would exceed 3900; reviewed correction required",
     "executable_tasks": 25,
-    "accepted_tasks": 17,
-    "pending_tasks": 8,
+    "accepted_tasks": 18,
+    "pending_tasks": 7,
     "major_groups": 7,
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {
       "tasks_sha256": "685366e0d8917fcb18c947fec15cada1d259a0f549c37f18d40819621b251fb5",
       "proposal_sha256": "1ed5f0bfaec1a6bf84a9f7e0fe3b6e7ad37f61c30b7bd958b903e9da1f3ca3b1",
       "review_sha256": "bb67eca0e4bae78527aa5ce025a19eeeea00cc10a19d23ac1d697579ff15edfd"
+    },
+    "task_4_6": {
+      "accepted_at": "2026-12-07",
+      "review_reference": "artifacts/browser-verification/task-4.6/independent-review.md"
     }
   }
 }

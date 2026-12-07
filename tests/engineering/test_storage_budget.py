@@ -26,7 +26,7 @@ def repository(tmp_path: Path) -> Path:
     )
     for reference in (
         APPROVAL,
-        ".kiro/specs/craftreport-browser-verification/lifecycle-evidence-budget-amendment.md",
+        ".kiro/specs/craftreport-browser-verification/second-budget-calibration-proposal.md",
     ):
         target = tmp_path / reference
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +49,7 @@ def source(root: Path, prefix: str, total: int) -> None:
         (STORAGE, "snapshot-storage", 2000),
         ("src/craftreport/runtime", "runtime", 1500),
         ("src/craftreport/adapters", "adapters", 1500),
-        ("scripts/browser_verification", "browser-verification", 3400),
+        ("scripts/browser_verification", "browser-verification", 3900),
     ],
 )
 def test_exact_source_boundaries(repository: Path, prefix: str, owner: str, limit: int) -> None:

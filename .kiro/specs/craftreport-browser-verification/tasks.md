@@ -385,7 +385,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 4.2, 4.6_
   - _Requirements: 5.3, 7.3_
 
-- [ ] 4.6 Implement the approved browser-only 3,900-LLOC calibration gate
+- [x] 4.6 Implement the approved browser-only 3,900-LLOC calibration gate
   - Own only the Development-gates budget integration in
     scripts/quality_policy.py, scripts/check_quality.py, quality.toml, the
     spec.json gate fields and focused tests/engineering regressions, including
@@ -738,3 +738,21 @@ Deployments here are disposable verification infrastructure, not product release
   3,321/3,400 LLOC including uncommitted task 5.1 edits; `deployment.py` 295,
   `process.py` 169, `start` 50/50. The unaccepted task 5.1 edits stay
   uncommitted. Seventeen of twenty-five tasks are accepted.
+
+- Task 4.6, 2026-12-07: implemented test-first by a separate implementer and
+  accepted after independent review (ACCEPT-WITH-FINDINGS, one Minor about the
+  commit workflow and FYI notes; record
+  `artifacts/browser-verification/task-4.6/independent-review.md`). The
+  browser-verification aggregate is enforced at exactly 3,900 LLOC, bound to
+  `second-budget-calibration-proposal.md` in `quality.toml` and
+  `scripts/quality_policy.py`; the 3,400 (task 4.0) and 2,800 (task 2.3)
+  calibrations are kept as history. Tests prove 3,899 and 3,900 pass and 3,901
+  fails, removal restores the 1,500 default, the old value and both older
+  references are rejected, and environment or command-line input cannot change
+  the limit; the reviewer's mutations and 27 adversarial cases agree. GridCraft
+  2,600, adapters 1,800 and snapshot-storage 2,000 are unchanged;
+  Development-gates stays at 1,217/1,500. Measured browser-verification source:
+  3,283 on the committed tree, 3,321 with the uncommitted task 5.1 edits. Only
+  the reference-binding scope keys are machine-checked; the other scope fields
+  are records, as in tasks 4.0 and 12.0. Eighteen of twenty-five tasks are
+  accepted. Tasks 4.4 and 4.5 are unblocked.

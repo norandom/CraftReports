@@ -47,7 +47,7 @@ def test_actual_policy_enforces_approved_adapter_limit() -> None:
     [
         ("src/craftreport/adapters", "adapters", 1800),
         ("src/craftreport/adapters/storage", "snapshot-storage", 2000),
-        ("scripts/browser_verification", "browser-verification", 3400),
+        ("scripts/browser_verification", "browser-verification", 3900),
         ("src/craftreport/runtime", "runtime", 1500),
         ("scripts/gates", "development-gates", 1500),
     ],
