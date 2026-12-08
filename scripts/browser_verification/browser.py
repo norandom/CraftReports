@@ -234,28 +234,15 @@ def observed_profile(
         window_handle=shown,
         graphics_renderer=renderer,
     )
-    if config.profile_id == "chromium-download-fallback-linux":
+    if not config.headed:
+        # Unattended runs use the single headless profile; the visible journey stays manual.
         VisualProfile.selected(config.profile_id).require_runtime(build, runtime)
     return runtime
 
 
-def profile_supported(
-    build: str,
-    version: str,
-    system: str,
-    viewport: ViewportSize | None,
-    profile_id: str = "chromium-download-fallback",
-) -> bool:
-    """No implicit OS/profile substitution before calibrated grid interaction."""
-    selected = {
-        "chromium-download-fallback": "Windows",
-        "chromium-download-fallback-linux": "Linux",
-    }
-    return (
-        (build, version) == WARNING_PROFILE
-        and system == selected.get(profile_id)
-        and viewport == VIEWPORT
-    )
+def profile_supported(build: str, version: str, viewport: ViewportSize | None) -> bool:
+    """Calibrated build, browser and geometry before grid interaction; the OS is not compared."""
+    return (build, version) == WARNING_PROFILE and viewport == VIEWPORT
 
 
 def selected_cell(pixels: bytes, column: int) -> bool:
@@ -301,13 +288,7 @@ async def observe(config: RunConfig, lease: DeploymentLease, state: BrowserState
     if not verify_loaded(lease.assets, loaded) or page.url.rstrip("/") != lease.origin:
         raise ValueError("browser loaded build mismatch")
     state.checkpoint = "profile"
-    if not profile_supported(
-        lease.build_sha256,
-        state.browser.version,
-        platform.system(),
-        page.viewport_size,
-        config.profile_id,
-    ):
+    if not profile_supported(lease.build_sha256, state.browser.version, page.viewport_size):
         raise ValueError("startup geometry profile unverified")
     state.checkpoint = "picker"
     absent: bool = await page.evaluate("!('showSaveFilePicker' in window)")

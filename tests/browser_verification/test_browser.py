@@ -156,7 +156,7 @@ def test_selection_oracle_checks_the_expected_cell_not_generic_pixels(column: in
     assert not browser.selected_cell(stream.getvalue(), 1 - column)
 
 
-@pytest.mark.parametrize("changed", ["none", "build", "browser", "os", "viewport"])
+@pytest.mark.parametrize("changed", ["none", "build", "browser", "viewport"])
 def test_uncalibrated_profile_cannot_reach_grid_input(changed: str) -> None:
     build, version = WARNING_PROFILE
     if changed == "build":
@@ -166,9 +166,7 @@ def test_uncalibrated_profile_cannot_reach_grid_input(changed: str) -> None:
     viewport = browser.VIEWPORT.copy()
     if changed == "viewport":
         viewport["width"] = 1280
-    assert browser.profile_supported(
-        build, version, "Linux" if changed == "os" else "Windows", viewport
-    ) == (changed == "none")
+    assert browser.profile_supported(build, version, viewport) == (changed == "none")
 
 
 def test_unavailable_headed_launch_stays_blocked_without_headless_retry(

@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-from typing import cast
 
 import pytest
 from PIL import Image, ImageDraw
@@ -11,12 +10,13 @@ from scripts.browser_verification import browser
 from scripts.browser_verification import visual_profile as visual
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST = ROOT / "tests/fixtures/browser_verification/visual/manifest.json"
+# The single headless profile's reviewed baseline (portable-headless-profile-amendment.md).
+MANIFEST = ROOT / visual.BASELINE
 
 
-@pytest.fixture(params=(MANIFEST, MANIFEST.parent / "linux-headless/manifest.json"))
-def manifest(request: pytest.FixtureRequest) -> Path:
-    return cast(Path, request.param)
+@pytest.fixture
+def manifest() -> Path:
+    return MANIFEST
 
 
 def test_reviewed_chart_matches_and_wrong_middle_fails(tmp_path: Path, manifest: Path) -> None:
@@ -40,9 +40,9 @@ def test_unknown_runtime_and_tampered_baseline_reject(tmp_path: Path, manifest: 
             "window_handle": None,
         }
     )
-    profile.require_runtime(profile.build_sha256, runtime)
+    profile.require_runtime(profile.build_sha256, runtime.model_copy(update={"os": "Other"}))
     for updates in (
-        {"os": "Linux"},
+        {"browser_revision": "1249"},
         {"device_scale": 2},
         {"graphics_renderer": "other"},
         {"headed": True},
@@ -100,7 +100,7 @@ def test_oracle_requires_category_cells_and_all_observations(manifest: Path) -> 
     from tests.browser_verification.test_contracts import target
 
     profile = visual.VisualProfile.read(manifest)
-    expected = FixtureExpectation.read(MANIFEST.parent.parent / "expected.json")
+    expected = FixtureExpectation.read(ROOT / "tests/fixtures/browser_verification/expected.json")
     selected = target().model_copy(
         update={
             "build_sha256": profile.build_sha256,

@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import platform
 from pathlib import Path
 
 import pytest
@@ -68,9 +67,7 @@ def test_actual_disconnected_edit_and_restored_roundtrip(
         )
     )
     config = RunConfig(
-        deployment=OwnedDeployment(
-            mode="owned-wsl" if platform.system() == "Windows" else "owned-linux"
-        ),
+        deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=False,
         bounds=Bounds(action=60, cleanup=60),
@@ -111,7 +108,7 @@ def test_actual_disconnected_edit_and_restored_roundtrip(
                 registry,
                 FIXTURE / "reference.xlsx",
                 FixtureExpectation.read(FIXTURE / "expected.json"),
-                visual_profile.VisualProfile.read(FIXTURE / "visual/manifest.json"),
+                visual_profile.VisualProfile.selected(config.profile_id),
             )
         )
     finally:

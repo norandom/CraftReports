@@ -312,7 +312,7 @@ class RunResult(Value):
     dirty_content: tuple[ContentIdentity, ...] = ()
     dependency_identities: Annotated[tuple[Text, ...], Field(min_length=1)]
     app_sha256: Sha256 | None
-    profile_id: Literal["chromium-download-fallback", "chromium-download-fallback-linux"]
+    profile_id: Literal["chromium-download-fallback"]
     findings: tuple[StageFinding, ...]
     cleanup: tuple[CleanupFinding, ...]
     verdict: Literal["VERIFIED", "FAILED", "BLOCKED", "UNRESOLVED"]

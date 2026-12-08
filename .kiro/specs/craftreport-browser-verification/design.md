@@ -220,9 +220,12 @@ task 5.1 on 2026-10-15; independent proposal consistency review passed before th
 delta was applied. See
 [profile-continuation-amendment.md](profile-continuation-amendment.md) for the
 authorization and exact scope. No new dependency, component or capability is
-introduced. The Windows development host uses Debian WSL Docker; the browser
-must actually execute in the recorded isolated Linux environment to establish
-Linux coverage. No X server, Xvfb, WSLg or display-service setup is authorized.
+introduced. The review is OS-agnostic
+([os-agnostic-review-amendment.md](os-agnostic-review-amendment.md),
+owner-directed 2026-12-08): the browser executes on the operator's current
+host in its owned deployment mode, and the operating-system string is
+recorded in evidence without being compared. No X server, Xvfb, WSLg or
+display-service setup is authorized for automated runs.
 
 BrowserDriver/RunConfig explicitly select a separately identified Linux headless
 VisualProfile. FixtureManifest/VisualOracle own its independently reviewed
@@ -242,11 +245,14 @@ recovery, required screenshots, finalized decodable video, diagnostics and the
 unchanged resource-specific cleanup contract. A changed input requires matching
 affected evidence again. Calibration or dispatch receipts cannot accept a path.
 
-The other mandatory profile remains a visible Windows browser with an owned
-Debian WSL deployment, using the same full workbook/file assertions. Requirements
-3.5/3.6 remain unchanged. That journey is MANUAL_VERIFY_REQUIRED pending a
-separate explicit owner request; current automation must not launch headed
-windows. Task 5.1 stays unchecked until both mandatory profiles are independently
+The other mandatory journey is the same review in a visible owned browser
+window on the operator's current host, using the same full workbook/file
+assertions; no operating system is specified or required
+([os-agnostic-review-amendment.md](os-agnostic-review-amendment.md),
+owner-directed 2026-12-08). Requirements 3.5/3.6 remain unchanged. That
+journey is MANUAL_VERIFY_REQUIRED pending a separate explicit owner request;
+current automation must not launch headed windows. Task 5.1 stays unchecked
+until both mandatory journeys — visible and unattended — are independently
 evidenced and accepted. Stop before 5.2; later tasks, adopter delivery and
 dedicated/hosted browser CI remain unauthorized by this continuation.
 
@@ -689,8 +695,8 @@ approval and implementation acceptance remain separate. Tasks 4.0, 4.1 and 4.2
 are accepted, with 4.1 retaining its original acceptance scope. Only the reviewed
 Linux headless calibration/integration slice of 5.1 is currently authorized by
 the profile continuation. Its reviewed oracle and full round trip remain to be
-established; the visible Windows/owned-WSL journey remains MANUAL_VERIFY_REQUIRED
-pending an explicit request. Task 5.1 is unchecked until both profiles are
+established; the visible journey remains MANUAL_VERIFY_REQUIRED
+pending an explicit request. Task 5.1 is unchecked until both journeys are
 independently accepted. Headless-only automation and stop before 5.2 are binding.
 The CI job, executable recipe, guide and full-feature acceptance remain pending
 their own tasks; local Linux evidence cannot establish hosted execution.

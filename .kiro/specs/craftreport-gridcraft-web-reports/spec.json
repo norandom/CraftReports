@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-gridcraft-web-reports",
   "created_at": "2026-10-15T19:42:20.182967+02:00",
-  "updated_at": "2026-12-07T16:00:00+01:00",
+  "updated_at": "2026-12-08T17:10:36Z",
   "language": "en",
   "phase": "tasks-generated",
   "approvals": {
@@ -156,5 +156,22 @@
     "complete": 12,
     "open": 10,
     "task_12_status": "reopened 2026-11-06; unaccepted"
+  },
+  "os_agnostic_local_viewing_amendment": {
+    "approved": true,
+    "approved_at": "2026-12-08",
+    "reference": "os-agnostic-local-viewing-amendment.md",
+    "approval_basis": "owner menu decision in session: make local viewing OS-agnostic; open the workbook in any owned local browser on the operator's host",
+    "scope": "first-release local viewing topology; the Windows launcher requirement is removed",
+    "viewing": "exact controlled workbook context in an owned local browser on the operator's current host; no OS specified, compared or required",
+    "session_identity_cleanup_recovery_unchanged": true,
+    "automated_tests_remain_headless": true,
+    "visible_viewing_acceptance": "MANUAL_VERIFY_REQUIRED pending an explicit owner request, on any host",
+    "supersedes": "Windows-launcher-specific wording of design 'First-release viewing topology' and task 15's first bullet; local-browser-decision.md and its review stay as history",
+    "no_source_change_required": true,
+    "budgets_unchanged": true,
+    "release_needs_windows_machine": false,
+    "implementation_status": "spec-only amendment applied 2026-12-08; task 15 delivery still gets its independent review",
+    "hash_normalization": "UTF-8 with LF line endings"
   }
 }

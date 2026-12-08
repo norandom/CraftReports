@@ -5,7 +5,6 @@ import csv
 import hashlib
 import io
 import json
-import platform
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Callable
@@ -241,7 +240,6 @@ async def update_candidate(
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(platform.system() != "Windows", reason="approved Windows headless profile")
 def test_candidate_real_save_and_reopen(
     monkeypatch: pytest.MonkeyPatch,
     prepared: PreparedReport,
@@ -250,7 +248,7 @@ def test_candidate_real_save_and_reopen(
     quality_factory: Callable[[PreparedReport], QualityEvaluation],
 ) -> None:
     config = RunConfig(
-        deployment=OwnedDeployment(mode="owned-wsl"),
+        deployment=OwnedDeployment.native(),
         headed=False,
         output_root=host.EVIDENCE_12_1 / "test_profile_browser",
         trusted_release_sha256=host.ARCHIVE,

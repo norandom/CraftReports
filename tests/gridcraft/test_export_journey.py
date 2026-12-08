@@ -272,14 +272,16 @@ def _run(argv: list[str]) -> str:
     return (done.stdout + done.stderr).strip()
 
 
-def host_state() -> dict[str, object]:
-    cpu = "(Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average"
+def host_state(config: RunConfig) -> dict[str, object]:
+    # The deployment mode decides only how docker (and its host's load) is reached.
+    *prefix, docker = deployment.command(config.deployment.mode)
     return {
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "windows_cpu_load_percent": _run(["powershell.exe", "-NoProfile", "-Command", cpu]),
-        "wsl_loadavg": _run(["wsl.exe", "-d", "Debian", "--", "cat", "/proc/loadavg"]),
+        "platform": platform.platform(),
+        "deployment_mode": config.deployment.mode,
+        "docker_host_loadavg": _run([*prefix, "cat", "/proc/loadavg"]),
         "docker_ps": _run(
-            ["wsl.exe", "-d", "Debian", "--", "docker", "ps", "--format", "{{.Names}} {{.Status}}"]
+            [*prefix, docker, "ps", "--format", "{{.Names}} {{.Status}}"]
         ).splitlines(),
     }
 
@@ -366,7 +368,6 @@ def child_config(config: RunConfig, name: str) -> RunConfig:
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(platform.system() != "Windows", reason="approved Windows headless profile")
 def test_released_draft_export_journey(
     monkeypatch: pytest.MonkeyPatch,
     prepared: PreparedReport,
@@ -374,7 +375,7 @@ def test_released_draft_export_journey(
     run: RunPins,
 ) -> None:
     config = RunConfig(
-        deployment=OwnedDeployment(mode="owned-wsl"),
+        deployment=OwnedDeployment.native(),
         headed=False,
         output_root=EVIDENCE,
         trusted_release_sha256=host.ARCHIVE,
@@ -384,7 +385,7 @@ def test_released_draft_export_journey(
     )
     out = config.run_directory
     out.mkdir(parents=True)
-    host.write_json(out / "host-state.json", host_state())
+    host.write_json(out / "host-state.json", host_state(config))
     timeline = Timeline()
     journey: dict[str, object] = {
         "scope": "task 12 slice 1 feasibility; draft only; accepts nothing",

@@ -145,14 +145,17 @@ No alternative scheduler, compiler, journal, generic browser framework, finance/
 
 ### First-release viewing topology
 
-The owner selected a [local Windows launcher](local-browser-decision.md) on
-2026-10-16. The user views the exact isolated browser context/page/document
-controlled by CraftReport, with companion controls beside its workbook. Docker
-serves the released web bundle; the browser runs its WASM engine. A separately
-opened hosting URL starts another engine and is not a shared view. The launcher
-uses the existing facade, adapter and lifecycle, owns its browser cleanup and
-reports loss of the controlled page through the existing recovery contract.
-Automated tests remain headless. Headed profile support requires its own visible
+The owner selected a [local visible viewing topology](local-browser-decision.md)
+on 2026-10-16 and made it OS-agnostic on 2026-12-08
+([os-agnostic-local-viewing-amendment.md](os-agnostic-local-viewing-amendment.md)).
+The user views the exact isolated browser context/page/document controlled by
+CraftReport in an owned local browser on the operator's current host, with
+companion controls beside its workbook. Docker serves the released web bundle;
+the browser runs its WASM engine. A separately opened hosting URL starts
+another engine and is not a shared view. The viewing route uses the existing
+facade, adapter and lifecycle, owns its browser cleanup and reports loss of
+the controlled page through the existing recovery contract. Automated tests
+remain headless. Headed profile support requires its own visible
 evidence and remains MANUAL_VERIFY_REQUIRED until that review is requested and
 performed; this choice does not authorize unattended foreground tests.
 

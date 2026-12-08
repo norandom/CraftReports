@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import platform
 from pathlib import Path
 from uuid import uuid4
 
@@ -39,7 +38,7 @@ async def workbook(
         registry,
         FIXTURE / "reference.xlsx",
         FixtureExpectation.read(FIXTURE / "expected.json"),
-        visual_profile.VisualProfile.read(FIXTURE / "visual/manifest.json"),
+        visual_profile.VisualProfile.selected(config.profile_id),
     )
     assert result.primary is None, result.primary
     assert isinstance(result.artifact, Succeeded), result.artifact
@@ -125,9 +124,7 @@ def test_actual_save_inspect_and_fresh_reopen(fault: str, monkeypatch: pytest.Mo
         )
     )
     config = RunConfig(
-        deployment=OwnedDeployment(
-            mode="owned-wsl" if platform.system() == "Windows" else "owned-linux"
-        ),
+        deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=False,
         bounds=Bounds(action=60, cleanup=60),

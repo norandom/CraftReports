@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import platform
 from pathlib import Path
 from uuid import uuid4
 
@@ -187,9 +186,7 @@ def test_actual_fixture_and_single_edit(scenario: str, monkeypatch: pytest.Monke
         )
     ).resolve()
     config = RunConfig(
-        deployment=OwnedDeployment(
-            mode="owned-wsl" if platform.system() == "Windows" else "owned-linux"
-        ),
+        deployment=OwnedDeployment.native(),
         output_root=root,
         headed=False,
         # Eleven independently copied references/values plus screenshots take ~20s here.

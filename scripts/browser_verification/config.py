@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import platform
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -36,6 +37,11 @@ class OwnedDeployment(Value):
             raise ValueError("port 8871 belongs to the existing probe")
         return port
 
+    # The only platform choice: how docker is invoked, never the browser profile.
+    @classmethod
+    def native(cls) -> OwnedDeployment:
+        return cls(mode="owned-wsl" if platform.system() == "Windows" else "owned-linux")
+
 
 class ExternalDeployment(Value):
     mode: Literal["external"] = "external"
@@ -50,9 +56,8 @@ class RunConfig(Value):
     run_id: UUID = Field(default_factory=uuid4)
     deployment: Deployment
     headed: Annotated[bool, Field(strict=True)] = True
-    profile_id: Literal["chromium-download-fallback", "chromium-download-fallback-linux"] = (
-        "chromium-download-fallback"
-    )
+    # The single headless profile (portable-headless-profile-amendment.md); no OS variant.
+    profile_id: Literal["chromium-download-fallback"] = "chromium-download-fallback"
     bounds: Bounds = Field(default_factory=Bounds)
     output_root: AbsolutePath
     trusted_release_sha256: Sha256 | None = None
@@ -62,8 +67,6 @@ class RunConfig(Value):
 
     @model_validator(mode="after")
     def paired_trust(self) -> RunConfig:
-        if self.profile_id == "chromium-download-fallback-linux" and self.headed:
-            raise ValueError("Linux profile requires explicit headless execution")
         if (self.trusted_release_sha256 is None) != (self.trust_source is None):
             raise ValueError("trusted release digest and provenance must be supplied together")
         if self.release_tag is not None and self.trusted_release_sha256 is None:

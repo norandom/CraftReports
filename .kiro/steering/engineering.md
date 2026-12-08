@@ -101,7 +101,9 @@ headless under the owner's current instruction.
 
 Owner clarification on 2026-10-15: Linux hosting does not require duplicating
 the Python suite locally on Windows and Linux for every change. During edits,
-run focused Windows tests. The installed commit hook runs the canonical fast
+run focused tests on the development host. (Superseded for unattended
+browser tests by the 2026-12-08 portable headless profile amendment: one
+OS-independent headless profile, no per-OS tests.) The installed commit hook runs the canonical fast
 check; reuse fresh matching-source results wherever the required review gates
 permit. Linux CI provides platform coverage, with additional local Linux checks
 only for affected Linux behavior or initial platform acceptance. Run browser

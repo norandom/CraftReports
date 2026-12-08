@@ -12,6 +12,7 @@ from pydantic import Field
 from .contracts import ActionReceipt, CellCheck, Sha256, TargetIdentity, Value
 
 GRAPHICS = ("--use-angle=swiftshader", "--enable-unsafe-swiftshader")
+BASELINE = "tests/fixtures/browser_verification/visual/linux-headless/manifest.json"
 
 
 class RuntimeProfile(Value):
@@ -64,16 +65,12 @@ class VisualProfile(Value):
     crops: dict[str, Crop]
     root: Path = Path(".")
 
+    # The single headless profile; its baseline is the reviewed, unchanged linux-headless set.
     @classmethod
     def selected(cls, profile_id: str) -> VisualProfile:
-        manifests = {
-            "chromium-download-fallback": "manifest.json",
-            "chromium-download-fallback-linux": "linux-headless/manifest.json",
-        }
-        if profile_id not in manifests:
+        if profile_id != "chromium-download-fallback":
             raise ValueError("unknown-visual-profile")
-        root = Path(__file__).resolve().parents[2] / "tests/fixtures/browser_verification/visual"
-        return cls.read(root / manifests[profile_id])
+        return cls.read(Path(__file__).resolve().parents[2] / BASELINE)
 
     @classmethod
     def read(cls, path: Path) -> VisualProfile:
@@ -108,7 +105,9 @@ class VisualProfile(Value):
         return profile
 
     def require_runtime(self, build: str, runtime: RuntimeProfile) -> None:
-        if build != self.build_sha256 or RenderProfile.observed(runtime) != self.runtime:
+        # The OS string stays recorded in the runtime evidence but is not part of the identity.
+        observed = RenderProfile.observed(runtime).model_copy(update={"os": self.runtime.os})
+        if build != self.build_sha256 or observed != self.runtime:
             raise ValueError("visual-profile-mismatch")
 
 

@@ -2,7 +2,6 @@
 
 import json
 import os
-import platform
 import subprocess
 import time
 from datetime import datetime
@@ -64,14 +63,14 @@ def test_owned_deployment_survives_idle_lease() -> None:
             str(ROOT / "artifacts/browser-verification/task-4.3/hold"),
         )
     ).resolve()
-    wsl = platform.system() == "Windows"
     config = RunConfig(
-        deployment=OwnedDeployment(mode="owned-wsl" if wsl else "owned-linux"),
+        deployment=OwnedDeployment.native(),
         output_root=root,
         headed=False,
         bounds=Bounds(action=10, cleanup=60),
         **PIN,
     )
+    wsl = config.deployment.mode == "owned-wsl"
     selected = release.resolve_release(config)
     assert isinstance(selected, Succeeded), selected
     cache = os.environ.get(

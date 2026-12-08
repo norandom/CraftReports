@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-07T19:40:00Z",
+  "updated_at": "2026-12-08T16:19:18Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -346,5 +346,86 @@
       "accepted_at": "2026-12-07",
       "review_reference": "artifacts/browser-verification/task-4.6/independent-review.md"
     }
+  },
+  "portable_headless_profile_amendment": {
+    "approved": true,
+    "approved_at": "2026-12-08",
+    "reference": "portable-headless-profile-amendment.md",
+    "approval_basis": "owner menu decisions and direction; the amendment is its own approval record",
+    "independent_review": "pending for code and evidence",
+    "authorized_tasks": [
+      "4.4",
+      "5.1"
+    ],
+    "also_applies_to": {
+      "spec": "craftreport-gridcraft-web-reports",
+      "tasks": [
+        "3",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+      ]
+    },
+    "task_5_1_authorization_record_unchanged": true,
+    "profile_id": "chromium-download-fallback",
+    "retired_profile_ids": [
+      "chromium-download-fallback-linux"
+    ],
+    "identity_fields": [
+      "browser_version",
+      "browser_revision",
+      "graphics_arguments",
+      "graphics_renderer",
+      "viewport",
+      "device_scale",
+      "locale",
+      "headed",
+      "build_sha256"
+    ],
+    "os_compared": false,
+    "os_recorded": true,
+    "baseline": "tests/fixtures/browser_verification/visual/linux-headless (unchanged bytes)",
+    "windows_headless_baseline": "retained in place; no longer an acceptance target",
+    "deployment_mode_choice": "OwnedDeployment.native(): owned-wsl on Windows, owned-linux elsewhere",
+    "visible_windows_journey": "MANUAL_VERIFY_REQUIRED",
+    "chart_bound_rule_unchanged": true,
+    "cadence_stop_condition_withdrawn": true,
+    "calibration": "three consecutive headless visual runs on the current host",
+    "executable_tasks": 25,
+    "accepted_tasks": 19,
+    "pending_tasks": 6,
+    "major_groups": 7,
+    "budgets_unchanged": true,
+    "implementation_status": "implemented-uncommitted; independent review pending",
+    "hash_normalization": "UTF-8 with LF line endings",
+    "application_snapshot_hashes": {
+      "tasks_sha256": "7c5a8db23bd29a2b1c44748c45f8afc4c3c0dfdeb4f7a9458c3c5981262ffbd8",
+      "amendment_sha256": "d5e928c38e39f2d0f480c11162cb0b0d25c4760a2b0a2af49668fed13c422b74"
+    }
+  },
+  "os_agnostic_review_amendment": {
+    "approved": true,
+    "approved_at": "2026-12-08",
+    "reference": "os-agnostic-review-amendment.md",
+    "approval_basis": "owner direction in session: the OS-tied visible-journey framing is removed; a browser review is a browser review regardless of the OS",
+    "authorized_tasks": [
+      "5.1"
+    ],
+    "scope": "browser review journeys of this spec; the visible journey is no longer tied to an OS, WSL or a Windows machine",
+    "visible_journey": "same review in a visible owned browser window on the operator's current host; MANUAL_VERIFY_REQUIRED pending an explicit owner request",
+    "os_compared": false,
+    "os_recorded": true,
+    "automated_runs_remain_headless": true,
+    "display_services_authorized": false,
+    "deployment_mode_choice_unchanged": true,
+    "headed_review_meaning_unchanged": "Requirements 3.5/3.6: a real visible window, never a silently substituted headless session",
+    "supersedes": "Windows-specific visible-journey wording of task 5.1 and design 'Authorized profile continuation', plus the visible-journey clause of portable-headless-profile-amendment decision 3",
+    "gridcraft_local_windows_launcher_unchanged": true,
+    "no_source_or_test_change_required": true,
+    "budgets_unchanged": true,
+    "implementation_status": "spec-only amendment applied 2026-12-08; code and evidence reviews unchanged",
+    "hash_normalization": "UTF-8 with LF line endings"
   }
 }

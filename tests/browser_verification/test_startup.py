@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-import platform
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -27,8 +26,7 @@ def official() -> Iterator[release.BundleIdentity]:
             "CRAFTREPORT_BROWSER_EVIDENCE", str(ROOT / "artifacts/browser-verification/task-2.4")
         )
     )
-    mode = "owned-wsl" if platform.system() == "Windows" else "owned-linux"
-    config = RunConfig(deployment=OwnedDeployment(mode=mode), output_root=root.resolve(), **PIN)
+    config = RunConfig(deployment=OwnedDeployment.native(), output_root=root.resolve(), **PIN)
     selected = release.resolve_release(config)
     assert isinstance(selected, Succeeded), selected
     root.mkdir(parents=True, exist_ok=True)
@@ -52,9 +50,8 @@ def test_official_startup_and_failure_cleanup(
             "CRAFTREPORT_BROWSER_EVIDENCE", str(ROOT / "artifacts/browser-verification/task-2.4")
         )
     )
-    mode = "owned-wsl" if platform.system() == "Windows" else "owned-linux"
     config = RunConfig(
-        deployment=OwnedDeployment(mode=mode),
+        deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=scenario == "headed",
         bounds=Bounds(action=10, cleanup=60),
@@ -88,7 +85,7 @@ def test_official_startup_and_failure_cleanup(
         assert all(item.accepted for item in result.cleanup)
         # The owned-WSL Compose client belongs to the deployment lease and stays open until close.
         attached = state.client.token if state.client else None
-        assert (mode == "owned-wsl") == (attached is not None)
+        assert (config.deployment.mode == "owned-wsl") == (attached is not None)
         assert all(
             item.close_state in ("sdk-closed", "graceful")
             for item in registry.tokens

@@ -178,7 +178,7 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.4, 6.5, 6.6_
 
 - [ ] 15. Deliver and execute the adopter guide and reusable Python demo
-  - Apply the owner-selected [local Windows browser topology](local-browser-decision.md): the user-run launcher opens the exact controlled workbook context and companion controls. Explain why another hosting-URL tab is a separate engine; preserve owned cleanup and existing disconnect recovery. Automated checks remain headless; visible user-launch/profile acceptance remains MANUAL_VERIFY_REQUIRED until separately exercised.
+  - Apply the owner-selected [local visible viewing topology](local-browser-decision.md), OS-agnostic since 2026-12-08 ([os-agnostic-local-viewing-amendment.md](os-agnostic-local-viewing-amendment.md)): the recipe opens the exact controlled workbook context and companion controls in an owned local browser on the operator's current host; no operating system is specified or required. Explain why another hosting-URL tab is a separate engine; preserve owned cleanup and existing disconnect recovery. Automated checks remain headless; visible viewing acceptance remains MANUAL_VERIFY_REQUIRED until separately exercised.
   - Write the planned Quickstart_How_to_run_a_live_GridCraft_report guide, package support notes, public caller/owned launcher and index links. Lead with integrator task/result and one small public fixture; distinguish current support from pending coverage and direct app edits from facade reusable/pinned lifecycle behavior.
   - Follow exact guide commands from a clean installed setup through ordinary caller functions with real providers and AI disabled. Include explicit environment/auth/hosts/data, expected independent observations, one recovery case and cleanup only of resources launched by the demo; operator-host mode must leave that host alive.
   - Done when runnable recipe reproduces the real table/chart/control/save/reopen journey with retained command/exit/evidence identities, safe public transcript and documented limitations; no placeholder how-to or synthetic-provider guarantee claim is published.
@@ -495,3 +495,33 @@ Canonical validation: focused `uv.exe run --frozen python -m pytest tests/gridcr
   or production export feature. Headed acceptance remains MANUAL_VERIFY_REQUIRED.
   WSL preview docs retain attached Compose to keep the VM/HTTP origin alive;
   official0.7.0 pin/hash verified. Operator deployments remain untouched.
+
+- Portable headless profile, 2026-12-08: the owner-approved
+  `../craftreport-browser-verification/portable-headless-profile-amendment.md`
+  also applies here. For tasks 3 and 12–16, "exact Windows headless profile"
+  reads "the single headless profile" (identity without the OS string, baseline
+  the unchanged reviewed `linux-headless` set); Debian WSL is one deployment
+  mode, not a requirement. The real-browser tests no longer skip unless the
+  platform is Windows and take their mode from `OwnedDeployment.native()`.
+  Accepted task 2/3 evidence keeps its recorded Windows scope.
+- OS-agnostic local viewing, 2026-12-08 (owner menu decision):
+  `os-agnostic-local-viewing-amendment.md` makes the first-release viewing
+  topology OS-agnostic. The operator views the exact controlled workbook
+  context in an owned local browser on their current host; no Windows
+  launcher or operating system is required for viewing. The 2026-10-16
+  decision's session-identity, cleanup and recovery contracts stand;
+  visible viewing acceptance stays MANUAL_VERIFY_REQUIRED on any host. Task
+  15's first bullet reads accordingly. The first release no longer needs a
+  Windows machine.
+- Portable-profile evidence review, 2026-12-08: the fresh-context review of
+  browser-verification task 4.4 plus the portable headless profile's real
+  evidence (artifacts/browser-verification/task-4.4/independent-review.md,
+  APPROVED) also covers this spec's GridCraft real runs: the bridge
+  (`test_browser`), `test_feasibility` and `test_profile_browser` passed on
+  this host, the profile probe source byte-identical to the test file.
+  Carried to task 12 by the same review: run and review the export journey
+  with its old-PC-calibrated bounds re-checked on this host (the single
+  loaded-host failure is retained as history); re-point the five
+  `test_profile_visual` evidence-presence skips to on-host evidence; record
+  the host OS string in the GridCraft readiness evidence, as the
+  browser-verification harness already does.

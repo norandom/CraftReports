@@ -94,7 +94,7 @@ def attached_compose(
     argv: list[str], state: deployment.DeploymentState, path: Path, *, exit_timeout: float = 15
 ) -> Generator[subprocess.Popen[str]]:
     owner = CommandScope(state.registry, state.processes, exit_timeout)
-    identity = "windows-process-group:attached-compose:" + uuid4().hex
+    identity = "process:attached-compose:" + uuid4().hex
     child: subprocess.Popen[str] | None = None
     status: CloseState = "failed"
     with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as logs:
@@ -167,10 +167,11 @@ def compose_start(
     selected = tuple(ContentIdentity(path="app/" + x.path, sha256=x.sha256) for x in selected)
     project = deployment.project_name(config.run_id)
     port = deployment.available(None)
+    mode = config.deployment.mode
     lease = deployment.DeploymentLease(
         resource_id=uuid4(),
         owner_run=config.run_id,
-        mode="owned-wsl",
+        mode=mode,
         project=project,
         origin=f"http://localhost:{port}",
         bind_address="127.0.0.1",
@@ -196,27 +197,26 @@ def compose_start(
         },
     )
     env = [
-        f"CRAFT_WEB_ROOT={deployment.linux_path(root, 'owned-wsl')}",
-        f"CRAFT_PARENT_ROOT={deployment.linux_path(parent, 'owned-wsl')}",
+        f"CRAFT_WEB_ROOT={deployment.linux_path(root, mode)}",
+        f"CRAFT_PARENT_ROOT={deployment.linux_path(parent, mode)}",
         f"CRAFT_HTTP_PORT={port}",
         f"CRAFT_FACADE_ORIGIN={facade}",
     ]
     state.startup_uncertain = True
+    # The deployment mode only decides how docker is invoked (owned WSL prefix or none).
+    *prefix, docker = deployment.command(mode)
     argv = [
-        "wsl.exe",
-        "-d",
-        "Debian",
-        "--",
+        *prefix,
         "env",
         *env,
-        "docker",
+        docker,
         "compose",
         "-p",
         project,
         "-f",
-        deployment.linux_path(DEPLOY / "compose.yaml", "owned-wsl"),
+        deployment.linux_path(DEPLOY / "compose.yaml", mode),
         "-f",
-        deployment.linux_path(override, "owned-wsl"),
+        deployment.linux_path(override, mode),
         "up",
     ]
     child = attached.enter_context(
@@ -262,9 +262,7 @@ async def observe_bridge(
     }""")
     assert renderer
     assert verify_loaded(lease.assets, diagnostics.loaded())
-    assert browser.profile_supported(
-        ARCHIVE, state.browser.version, platform.system(), page.viewport_size
-    )
+    assert browser.profile_supported(ARCHIVE, state.browser.version, page.viewport_size)
     assert all(not d.fatal for d in diagnostics.events)
     proxy: dict[str, object] = await page.evaluate("""async () => {
       const r=await fetch('/facade/health/ready');
@@ -365,6 +363,24 @@ def resolved_bundle(config: RunConfig) -> release.BundleIdentity:
     return bundle
 
 
+def facade_host(config: RunConfig, deadline: float) -> str:
+    """Address at which the owned web container reaches this host's facade listener."""
+    if config.deployment.mode == "owned-wsl":
+        # The Debian WSL distribution reaches the Windows host through its default route.
+        command = ["wsl.exe", "-d", "Debian", "--", "ip", "route", "show", "default"]
+        return execute(command, deadline).split()[2]
+    # Native Docker: the host itself, through the default bridge gateway.
+    command = [
+        "docker",
+        "network",
+        "inspect",
+        "bridge",
+        "--format",
+        "{{(index .IPAM.Config 0).Gateway}}",
+    ]
+    return execute(command, deadline).strip()
+
+
 async def readiness(
     config: RunConfig, monkeypatch: pytest.MonkeyPatch, *, observer_timeout: float = 90
 ) -> None:
@@ -379,10 +395,7 @@ async def readiness(
     try:
         with scope(CommandScope(registry, deployed.processes, 30)):
             report["source_revision"] = execute(["git", "rev-parse", "HEAD"], time.monotonic() + 15)
-            gateway = execute(
-                ["wsl.exe", "-d", "Debian", "--", "ip", "route", "show", "default"],
-                time.monotonic() + 15,
-            ).split()[2]
+            gateway = facade_host(config, time.monotonic() + 15)
             bundle = resolved_bundle(config)
             fixture = HostFixture(monkeypatch)
             with socket.socket() as listener:
@@ -435,10 +448,9 @@ async def readiness(
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(platform.system() != "Windows", reason="approved Windows headless profile")
 def test_released_same_origin_bridge_prerequisites(monkeypatch: pytest.MonkeyPatch) -> None:
     config = RunConfig(
-        deployment=OwnedDeployment(mode="owned-wsl"),
+        deployment=OwnedDeployment.native(),
         headed=False,
         output_root=EVIDENCE_12_1 / "test_browser",
         trusted_release_sha256=ARCHIVE,

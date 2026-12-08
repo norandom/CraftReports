@@ -4,7 +4,6 @@ import asyncio
 import hashlib
 import io
 import os
-import platform
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Awaitable, Callable
@@ -371,10 +370,9 @@ async def reopen(
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(platform.system() != "Windows", reason="approved Windows profile")
 def test_released_same_document_feasibility(monkeypatch: pytest.MonkeyPatch) -> None:
     config = RunConfig(
-        deployment=OwnedDeployment(mode="owned-wsl"),
+        deployment=OwnedDeployment.native(),
         headed=False,
         output_root=host.EVIDENCE_12_1 / "test_feasibility",
         trusted_release_sha256=host.ARCHIVE,

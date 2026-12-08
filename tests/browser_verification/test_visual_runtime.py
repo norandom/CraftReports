@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import platform
 from pathlib import Path
 from uuid import uuid4
 
@@ -44,7 +43,7 @@ async def workbook(
         ready = await browser.start(config, lease, state)
         evidence["ready"] = ready.model_dump(mode="json")
         assert isinstance(ready, Succeeded), ready
-        profile = visual_profile.VisualProfile.read(FIXTURE / "visual/manifest.json")
+        profile = visual_profile.VisualProfile.selected(config.profile_id)
         profile.require_runtime(ready.payload.build_sha256, ready.payload.profile)
         driver = interactions.BrowserDriver(
             config, state, ready.payload, FixtureExpectation.read(FIXTURE / "expected.json")
@@ -98,9 +97,7 @@ def test_actual_reviewed_chart_before_and_after() -> None:
         )
     )
     config = RunConfig(
-        deployment=OwnedDeployment(
-            mode="owned-wsl" if platform.system() == "Windows" else "owned-linux"
-        ),
+        deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=False,
         bounds=Bounds(action=60, cleanup=60),

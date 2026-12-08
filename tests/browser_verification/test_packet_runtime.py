@@ -3,7 +3,6 @@
 import asyncio
 import json
 import os
-import platform
 import shutil
 import subprocess
 from pathlib import Path
@@ -139,9 +138,7 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
         )
     ).resolve()
     config = RunConfig(
-        deployment=OwnedDeployment(
-            mode="owned-wsl" if platform.system() == "Windows" else "owned-linux"
-        ),
+        deployment=OwnedDeployment.native(),
         output_root=root,
         headed=False,
         bounds=Bounds(action=60, cleanup=60),
@@ -150,7 +147,6 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
     config = RunConfig.model_validate(
         config.model_dump()
         | {
-            "profile_id": os.environ.get("CRAFTREPORT_BROWSER_PROFILE", config.profile_id),
             "predecessor_run": UUID(os.environ["CRAFTREPORT_BROWSER_PREDECESSOR"])
             if os.environ.get("CRAFTREPORT_BROWSER_PREDECESSOR")
             else None,

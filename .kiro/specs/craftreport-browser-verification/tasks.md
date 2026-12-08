@@ -335,14 +335,21 @@ The existing probe on 8871 is preserved.
     receipt unresolved, and write timing on success.
   - Run the calibration procedure with the attached client in place, retain its
     record, derive the runtime tests' value by the approved rule and stop for
-    the owner if the rule's ceiling or cadence condition is hit.
+    the owner if the rule's ceiling is hit. Amended by
+    portable-headless-profile-amendment.md decision 4 (2026-12-08): calibration
+    is three consecutive headless visual runs on the current host; about 2.1 s
+    per cell is this driver's accepted cadence and the cadence stop condition
+    (median readback gap of 1.7 s or more with host CPU below 30 %) is
+    withdrawn. The rule otherwise stands: 2 × slowest acquisition rounded up to
+    the next 10 s, floor 120 s, ceiling 240 s; stop for the owner above 240 s.
   - Done when unit tests prove the chart bound independently of the action
     bound, the timeout and success timing evidence, the unchanged challenge
     rejection at edit and exposure of the new bound; and the visual, round
-    trip, sensitivity and packet suites each pass once, one at a time, with
-    recorded cadence, including a fresh-context reopen with an unchanged
-    container start timestamp. If a suite still fails, record the stage and
-    return to the owner; do not raise bounds beyond the rule.
+    trip, sensitivity and packet suites each pass once on the single headless
+    profile, one at a time, with recorded cadence, including a fresh-context
+    reopen with an unchanged container start timestamp. If a suite still
+    fails, record the stage and return to the owner; do not raise bounds beyond
+    the rule.
   - Validation: failing tests first; calibration record reviewed against the
     rule; the four suites with fresh evidence folders under
     artifacts/browser-verification/task-4.4/; canonical fast checks.
@@ -440,27 +447,39 @@ The existing probe on 8871 is preserved.
 - [ ] 5.1 Integrate full headed and unattended acceptance on the same assertions
   - Owner authorized only Linux headless calibration/integration on 2026-10-15
     under `profile-continuation-amendment.md`; independent proposal consistency
-    review passed before this delta was applied. Use the Windows development
-    host and recorded isolated Linux browser/Debian WSL Docker environment;
-    do not introduce X server, Xvfb, WSLg or any display service. Stop before 5.2.
+    review passed before this delta was applied. The review is OS-agnostic
+    (`os-agnostic-review-amendment.md`, owner-directed 2026-12-08): run it on
+    the operator's current host in its owned deployment mode and record the OS
+    string without comparing it. Automated runs stay headless; introduce no X
+    server, Xvfb, WSLg or other display service for them. Stop before 5.2.
   - Connect finalized evidence/cleanup to the existing real reference journey;
     keep reviewed profile identities and semantic checks identical across modes.
-  - Explicitly select a separately identified, independently reviewed Linux
-    headless visual profile. Preserve existing Windows profile entries, baseline
-    bytes/hashes and semantics; unknown/mismatching profiles reject. Calibration
-    is not acceptance: review and freeze the Linux oracle before acceptance runs.
+  - Use the single headless profile (portable-headless-profile-amendment.md,
+    owner-approved 2026-12-08): pinned Chromium version/revision, graphics
+    arguments and renderer, viewport, device scale, locale, headless mode and the
+    GridCraft build hash; the OS string is recorded, not compared. Its baseline
+    is the reviewed, unchanged `linux-headless` set, and its Linux acceptance is
+    the acceptance of that profile. Unknown or mismatching profiles reject on
+    those identity fields. No test selects a profile or skips by operating
+    system; owned Debian WSL is one deployment mode, not a requirement. The
+    separate Windows headless baseline is no longer an acceptance target; its
+    bytes stay in place as history. Calibration is not acceptance.
   - Freeze final affected source, tests, configuration, fixture and profile inputs
     before the complete real Linux journey; retain matching identities, actual
     Save bytes/inspection, fresh-context reopen, finalized video and cleanup.
-  - The mandatory visible Windows browser with an owned Debian WSL deployment
-    remains MANUAL_VERIFY_REQUIRED pending a separate explicit owner request.
-    Current automated checks must remain headless; historical headed startup
-    evidence does not establish this full journey or waive 3.5/3.6.
-  - Both the actual owned WSL local headed and owned Linux unattended paths must
-    verify selected app/build identities, saved hashes and fresh reopen observations.
-  - Done only when both mandatory profile journeys are independently evidenced
-    and accepted. Keep 5.1 unchecked while either is unavailable; scoped Linux
-    success retains the headed gap and cannot close the task or feature.
+  - The mandatory visible journey is the same review in a visible owned
+    browser window on the operator's current host; no operating system is
+    specified or required (`os-agnostic-review-amendment.md`, owner-directed
+    2026-12-08). It remains MANUAL_VERIFY_REQUIRED pending a separate
+    explicit owner request. Current automated checks must remain headless;
+    historical headed startup evidence does not establish this full journey
+    or waive 3.5/3.6.
+  - Both the visible (manually verified) and unattended paths must verify
+    selected app/build identities, saved hashes and fresh reopen observations.
+  - Done only when both mandatory journeys — visible and unattended — are
+    independently evidenced and accepted on the same assertions. Keep 5.1
+    unchecked while either is unavailable; unattended-only success retains
+    the visible gap and cannot close the task or feature.
   - Validation: complete actual-browser journeys, canonical fast checks and exact
     artifact/recording/cleanup inspection; do not claim hosted CI from local Linux.
   - _Boundary: Journey acceptance integration_
@@ -816,3 +835,25 @@ Deployments here are disposable verification infrastructure, not product release
   historical forecasts are unchanged. (This note was committed in `85e3fd6`,
   dropped by mistake in the task 4.5 commit `a31d9cf` and restored here; the
   three wording files themselves were never changed in history.)
+
+- Portable headless profile, 2026-12-08: `portable-headless-profile-amendment.md`
+  (owner-approved) replaces the per-OS profiles with one headless profile whose
+  baseline is the unchanged `linux-headless` set; the selector id stays
+  `chromium-download-fallback` and `chromium-download-fallback-linux` is
+  retired. The OS string is recorded in readiness evidence but not compared.
+  Runtime and GridCraft real-browser tests no longer select a profile or skip by
+  `platform.system()`; `OwnedDeployment.native()` is the single place that
+  chooses `owned-wsl` (Windows) or `owned-linux`. Task 4.4 calibration follows
+  decision 4. The visible Windows journey of 5.1 stays MANUAL_VERIFY_REQUIRED.
+- OS-agnostic review, 2026-12-08: `os-agnostic-review-amendment.md`
+  (owner-directed) removes the OS tie from the visible journey of 5.1: the
+  same review in a visible owned browser window on the operator's current
+  host, with no operating system specified, compared or required; the OS
+  string is recorded, not compared. It remains MANUAL_VERIFY_REQUIRED pending
+  a separate explicit owner request — visibility is the gate, not the OS.
+  This supersedes the Windows-specific visible-journey wording above
+  (including the portable profile note's last sentence) and resolves the
+  review note that 5.1's first bullet still said "Windows development host".
+  The GridCraft local Windows launcher is unchanged. (Superseded the same
+  evening: GridCraft local viewing is now OS-agnostic; see
+  `../craftreport-gridcraft-web-reports/os-agnostic-local-viewing-amendment.md`.)
