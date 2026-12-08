@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 
 from craftreport.application.dispatch_ports import WireFailure
 from craftreport.application.ports import CatalogRejected, Facade
@@ -218,6 +218,12 @@ def rest_router(
     require_positive(max_raw_bytes, "max_raw_bytes")
     adapter = _Rest(facade, principal, readiness, deployment_epoch, max_raw_bytes, wire)
     router = APIRouter()
+    router.add_api_route(
+        "/swagger",
+        lambda: RedirectResponse("/docs", status_code=307),
+        methods=["GET"],
+        include_in_schema=False,
+    )
     router.add_api_route("/health/ready", adapter.ready, methods=["GET"])
     router.add_api_route("/v1/catalog", adapter.catalog, methods=["GET"])
     router.add_api_route("/v1/operations/{operation_id}", adapter.inspect, methods=["GET"])

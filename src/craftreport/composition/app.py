@@ -181,7 +181,17 @@ def _app(settings: HostSettings, lifetime: _Lifetime) -> FastAPI:
         async with lifetime.sessions(server):
             yield
 
-    app = FastAPI(lifespan=lifespan)
+    app = FastAPI(
+        title="CraftReport API",
+        description=(
+            "Crystal Reports-style flexible reporting API with DataFrame and chart integration"
+        ),
+        version="0.1.0",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+        lifespan=lifespan,
+    )
     app.add_middleware(HostOriginMiddleware, settings=security)
     app.include_router(
         rest_router(
