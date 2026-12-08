@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "profile_id": "gridcraft-v0.7.0-chromium1248-debian12-container-swiftshader-headless",
+  "build_sha256": "ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27",
+  "fixture_sha256": "7a0583c2418c988c4ec1d261e503b30c45aae3f77bc0fc548886fee4cc591ca8",
+  "runtime": {
+    "browser_version": "156.0.8078.4",
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "headed": false,
+    "viewport": [
+      1600,
+      1100
+    ],
+    "device_scale": 1,
+    "locale": "en-US",
+    "graphics_arguments": [
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader"
+    ],
+    "graphics_renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "browser_revision": "1248"
+  },
+  "review_sha256": "07aa1e62744ebe95a7c2dfe2cf5868cfb5addaa843a2f631b4c4411b4be5b991",
+  "crops": {
+    "chart-before": {
+      "file": "chart-before.png",
+      "sha256": "e4755b373a2cd5268a0da2d9c0fd95264c7355cfbf850949ecc3cdc92dbc558d",
+      "box": [
+        284,
+        231,
+        668,
+        471
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "middle-before": {
+      "file": "middle-before.png",
+      "sha256": "efc163881a717eb1036be711a2584fb0fd155efb7b47eeb2f7a3d5dc83a579cd",
+      "box": [
+        470,
+        303,
+        491,
+        344
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "range-before": {
+      "file": "range-before.png",
+      "sha256": "42a059ba1fc5d9f582cc6d8fe47bfc6e75c2e0013a01ca46a138b1ee88591858",
+      "box": [
+        77,
+        229,
+        132,
+        280
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "chart-after": {
+      "file": "chart-after.png",
+      "sha256": "41451070b0156b2fd1f2d40a82a0e0bc966c70adae03fcaae4d9d8c6ef796ab6",
+      "box": [
+        284,
+        231,
+        668,
+        471
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "middle-after": {
+      "file": "middle-after.png",
+      "sha256": "9e06c59d4d616ba2c1fac1f60855886b88cba0278dbda1e32b8db139b5436cac",
+      "box": [
+        470,
+        303,
+        491,
+        344
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "range-after": {
+      "file": "range-after.png",
+      "sha256": "666323bf2759bc0e91b357353df9e337d9a0d4e56f6f6649d5bbbc6fa4ded148",
+      "box": [
+        77,
+        229,
+        132,
+        280
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "bold": {
+      "file": "bold.png",
+      "sha256": "83947994a9863952bf3fdac4ec4f242f54cc797be7562f710a096e205ab75111",
+      "box": [
+        119,
+        104,
+        145,
+        128
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "number": {
+      "file": "number.png",
+      "sha256": "a85179ab535d46ef7f570a8205355acd8ca369f8289c8a2260896f83893c01b2",
+      "box": [
+        669,
+        79,
+        819,
+        102
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "dialog": {
+      "file": "dialog.png",
+      "sha256": "bc366a6de2dbd4ecfe234d7e2d1f5febb340b8dc8930bac00f2af84f65ee8346",
+      "box": [
+        610,
+        300,
+        990,
+        720
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "title": {
+      "file": "title.png",
+      "sha256": "0d7f61d25414bdb44945b170f41172fc95e7eb7e8dce27784bb840aab90e6193",
+      "box": [
+        420,
+        239,
+        535,
+        254
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "legend": {
+      "file": "legend.png",
+      "sha256": "30783be38dc746f06abc7d9060b586d570f9dd0dd1afcd87a75fe26646c5605b",
+      "box": [
+        450,
+        449,
+        500,
+        463
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "series": {
+      "file": "series.png",
+      "sha256": "ad5a45a4d75b4af6954de6415661e9ddfd6c77663ec9a095ebd474ee1466f2a6",
+      "box": [
+        616,
+        409,
+        652,
+        430
+      ],
+      "masks": [],
+      "channel_delta": 24,
+      "changed_fraction": 0.002
+    },
+    "background": {
+      "file": "background.png",
+      "sha256": "025ddd15096938d517535645daf487cc65889c1cb21fc8b941cdb3bb4ed987d8",
+      "box": [
+        27,
+        215,
+        1585,
+        1042
+      ],
+      "masks": [
+        [
+          0,
+          0,
+          257,
+          65
+        ],
+        [
+          257,
+          16,
+          641,
+          256
+        ]
+      ],
+      "channel_delta": 20,
+      "changed_fraction": 0
+    },
+    "home": {
+      "file": "home.png",
+      "sha256": "fdb708014b8b4f654b2e93ff62a34590f59814544e72741a1411dd5e66756dcc",
+      "box": [
+        10,
+        73,
+        115,
+        157
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "home-inactive": {
+      "file": "home-inactive.png",
+      "sha256": "82db5da388b77d18c297bc0e62fa6aa8f0239c7b4b481946941864534dc9a279",
+      "box": [
+        77,
+        42,
+        112,
+        68
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    },
+    "expanded-controls": {
+      "file": "expanded-controls.png",
+      "sha256": "11f619c7631f05468a885f575425a37100312d8755c4e117638e1d848ba7a84f",
+      "box": [
+        132,
+        163,
+        215,
+        193
+      ],
+      "masks": [],
+      "channel_delta": 20,
+      "changed_fraction": 0.002
+    }
+  }
+}

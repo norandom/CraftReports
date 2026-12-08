@@ -50,7 +50,9 @@ class RunConfig(Value):
     run_id: UUID = Field(default_factory=uuid4)
     deployment: Deployment
     headed: Annotated[bool, Field(strict=True)] = True
-    profile_id: Literal["chromium-download-fallback"] = "chromium-download-fallback"
+    profile_id: Literal["chromium-download-fallback", "chromium-download-fallback-linux"] = (
+        "chromium-download-fallback"
+    )
     bounds: Bounds = Field(default_factory=Bounds)
     output_root: AbsolutePath
     trusted_release_sha256: Sha256 | None = None
@@ -60,6 +62,8 @@ class RunConfig(Value):
 
     @model_validator(mode="after")
     def paired_trust(self) -> RunConfig:
+        if self.profile_id == "chromium-download-fallback-linux" and self.headed:
+            raise ValueError("Linux profile requires explicit headless execution")
         if (self.trusted_release_sha256 is None) != (self.trust_source is None):
             raise ValueError("trusted release digest and provenance must be supplied together")
         if self.release_tag is not None and self.trusted_release_sha256 is None:

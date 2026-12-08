@@ -45,7 +45,7 @@ from .evidence import (
     verify_loaded,
 )
 from .lifecycle import Registry, SDKResources, protected
-from .visual_profile import GRAPHICS, RuntimeProfile
+from .visual_profile import GRAPHICS, RuntimeProfile, VisualProfile
 
 VIEWPORT: ViewportSize = {"width": 1600, "height": 1100}
 PICKER_SCRIPT = """(() => {
@@ -221,9 +221,41 @@ class ProcessInfo(Value):
     cpuTime: float
 
 
-def profile_supported(build: str, version: str, system: str, viewport: ViewportSize | None) -> bool:
-    """Only the observed Windows geometry is calibrated at this startup milestone."""
-    return (build, version) == WARNING_PROFILE and system == "Windows" and viewport == VIEWPORT
+def observed_profile(
+    config: RunConfig, state: BrowserState, build: str, renderer: str, shown: int | None
+) -> RuntimeProfile:
+    assert state.browser and state.driver
+    runtime = RuntimeProfile(
+        browser_version=state.browser.version,
+        executable=state.driver.chromium.executable_path,
+        os=platform.platform(),
+        headed=config.headed,
+        visible=shown is not None,
+        window_handle=shown,
+        graphics_renderer=renderer,
+    )
+    if config.profile_id == "chromium-download-fallback-linux":
+        VisualProfile.selected(config.profile_id).require_runtime(build, runtime)
+    return runtime
+
+
+def profile_supported(
+    build: str,
+    version: str,
+    system: str,
+    viewport: ViewportSize | None,
+    profile_id: str = "chromium-download-fallback",
+) -> bool:
+    """No implicit OS/profile substitution before calibrated grid interaction."""
+    selected = {
+        "chromium-download-fallback": "Windows",
+        "chromium-download-fallback-linux": "Linux",
+    }
+    return (
+        (build, version) == WARNING_PROFILE
+        and system == selected.get(profile_id)
+        and viewport == VIEWPORT
+    )
 
 
 def selected_cell(pixels: bytes, column: int) -> bool:
@@ -270,7 +302,11 @@ async def observe(config: RunConfig, lease: DeploymentLease, state: BrowserState
         raise ValueError("browser loaded build mismatch")
     state.checkpoint = "profile"
     if not profile_supported(
-        lease.build_sha256, state.browser.version, platform.system(), page.viewport_size
+        lease.build_sha256,
+        state.browser.version,
+        platform.system(),
+        page.viewport_size,
+        config.profile_id,
     ):
         raise ValueError("startup geometry profile unverified")
     state.checkpoint = "picker"
@@ -283,6 +319,8 @@ async def observe(config: RunConfig, lease: DeploymentLease, state: BrowserState
     shown = await visible(page, context, config.headed)
     if config.headed and not shown:
         raise ValueError("headed display unavailable")
+    state.checkpoint = "profile"
+    runtime = observed_profile(config, state, lease.build_sha256, renderer, shown)
     state.checkpoint = "grid-input"
     await usable_grid(page, config)
     path = config.run_directory / "ready.png"
@@ -304,15 +342,7 @@ async def observe(config: RunConfig, lease: DeploymentLease, state: BrowserState
         origin=lease.origin,
         build_sha256=lease.build_sha256,
         loaded=loaded,
-        profile=RuntimeProfile(
-            browser_version=state.browser.version,
-            executable=state.driver.chromium.executable_path,
-            os=platform.platform(),
-            headed=config.headed,
-            visible=shown is not None,
-            window_handle=shown,
-            graphics_renderer=renderer,
-        ),
+        profile=runtime,
         picker=diagnostics.picker,
         screenshot=str(path),
     )

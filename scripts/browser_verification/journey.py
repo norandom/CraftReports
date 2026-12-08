@@ -349,6 +349,9 @@ async def recorded_workbook(
         if isinstance(ready, Rejected):
             result = result.model_copy(update={"primary": ready})
         else:
+            if profile != VisualProfile.selected(config.profile_id):
+                raise ValueError("selected-visual-profile-mismatch")
+            profile.require_runtime(ready.payload.build_sha256, ready.payload.profile)
             driver = interactions.BrowserDriver(config, state, ready.payload, expected)
             result = await workbook_stages(driver, result, fixture, profile, reopening)
     except asyncio.CancelledError:

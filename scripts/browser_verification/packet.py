@@ -30,7 +30,7 @@ from .deployment import DeploymentLease
 from .evidence import Diagnostic, complete_webm, verify_loaded
 from .fixture import FixtureExpectation
 from .interactions import BrowserObservation
-from .packet_provenance import verify_provenance
+from .packet_provenance import verify_profiles, verify_provenance
 
 if TYPE_CHECKING:
     from .journey import ResourceToken, RoundTripResult
@@ -142,6 +142,7 @@ def validate_associations(inputs: PacketInputs, result: RoundTripResult) -> None
         raise ValueError("missing-or-mismatched-provenance")
     if inputs.fixture.fixture.sha256 not in {s.sha256 for s in inputs.source_content}:
         raise ValueError("missing-frozen-fixture")
+    verify_profiles(inputs, result)
     validate_targets(inputs, result)
     validate_roundtrip(inputs, result)
 

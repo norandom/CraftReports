@@ -65,6 +65,17 @@ class VisualProfile(Value):
     root: Path = Path(".")
 
     @classmethod
+    def selected(cls, profile_id: str) -> VisualProfile:
+        manifests = {
+            "chromium-download-fallback": "manifest.json",
+            "chromium-download-fallback-linux": "linux-headless/manifest.json",
+        }
+        if profile_id not in manifests:
+            raise ValueError("unknown-visual-profile")
+        root = Path(__file__).resolve().parents[2] / "tests/fixtures/browser_verification/visual"
+        return cls.read(root / manifests[profile_id])
+
+    @classmethod
     def read(cls, path: Path) -> VisualProfile:
         profile = cls.model_validate_json(path.read_text(encoding="utf-8")).model_copy(
             update={"root": path.parent}

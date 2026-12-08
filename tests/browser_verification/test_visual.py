@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 from PIL import Image, ImageDraw
@@ -13,9 +14,14 @@ ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / "tests/fixtures/browser_verification/visual/manifest.json"
 
 
-def test_reviewed_chart_matches_and_wrong_middle_fails(tmp_path: Path) -> None:
-    profile = visual.VisualProfile.read(MANIFEST)
-    source = profile.root / "windows-headless/chart-before.png"
+@pytest.fixture(params=(MANIFEST, MANIFEST.parent / "linux-headless/manifest.json"))
+def manifest(request: pytest.FixtureRequest) -> Path:
+    return cast(Path, request.param)
+
+
+def test_reviewed_chart_matches_and_wrong_middle_fails(tmp_path: Path, manifest: Path) -> None:
+    profile = visual.VisualProfile.read(manifest)
+    source = profile.root / profile.crops["chart-before"].file
     assert visual.compare_crop(source, profile.crops["chart-before"], profile.root)
     assert not visual.compare_crop(source, profile.crops["chart-after"], profile.root)
     wrong = tmp_path / "wrong.png"
@@ -24,11 +30,11 @@ def test_reviewed_chart_matches_and_wrong_middle_fails(tmp_path: Path) -> None:
     assert not visual.compare_crop(wrong, profile.crops["chart-before"], profile.root)
 
 
-def test_unknown_runtime_and_tampered_baseline_reject(tmp_path: Path) -> None:
-    profile = visual.VisualProfile.read(MANIFEST)
+def test_unknown_runtime_and_tampered_baseline_reject(tmp_path: Path, manifest: Path) -> None:
+    profile = visual.VisualProfile.read(manifest)
     runtime = browser.RuntimeProfile.model_validate(
         {
-            **json.loads(MANIFEST.read_text())["runtime"],
+            **json.loads(manifest.read_text())["runtime"],
             "executable": "/operator/chromium-1248",
             "visible": False,
             "window_handle": None,
@@ -50,8 +56,8 @@ def test_unknown_runtime_and_tampered_baseline_reject(tmp_path: Path) -> None:
         visual.compare_crop(profile.root / crop.file, crop, profile.root)
 
 
-def test_wrong_range_and_inactive_bold_reject(tmp_path: Path) -> None:
-    profile = visual.VisualProfile.read(MANIFEST)
+def test_wrong_range_and_inactive_bold_reject(tmp_path: Path, manifest: Path) -> None:
+    profile = visual.VisualProfile.read(manifest)
     for name in ("range-before", "bold", "title", "legend", "series", "number"):
         crop = profile.crops[name]
         source = profile.root / crop.file
@@ -62,8 +68,8 @@ def test_wrong_range_and_inactive_bold_reject(tmp_path: Path) -> None:
         assert not visual.compare_crop(output, crop, profile.root)
 
 
-def test_additional_chart_outside_expected_bounds_rejects(tmp_path: Path) -> None:
-    profile = visual.VisualProfile.read(MANIFEST)
+def test_additional_chart_outside_expected_bounds_rejects(tmp_path: Path, manifest: Path) -> None:
+    profile = visual.VisualProfile.read(manifest)
     crop = profile.crops["background"]
     with Image.open(profile.root / crop.file) as image:
         image.paste("blue", (800, 300, 900, 400))
@@ -72,8 +78,8 @@ def test_additional_chart_outside_expected_bounds_rejects(tmp_path: Path) -> Non
     assert not visual.compare_crop(output, crop, profile.root)
 
 
-def test_values_outline_ending_at_b3_instead_of_b4_rejects(tmp_path: Path) -> None:
-    profile = visual.VisualProfile.read(MANIFEST)
+def test_values_outline_ending_at_b3_instead_of_b4_rejects(tmp_path: Path, manifest: Path) -> None:
+    profile = visual.VisualProfile.read(manifest)
     crop = profile.crops["range-before"]
     with Image.open(profile.root / crop.file) as image:
         draw = ImageDraw.Draw(image)
@@ -85,7 +91,7 @@ def test_values_outline_ending_at_b3_instead_of_b4_rejects(tmp_path: Path) -> No
     assert not visual.compare_crop(output, crop, profile.root)
 
 
-def test_oracle_requires_category_cells_and_all_observations() -> None:
+def test_oracle_requires_category_cells_and_all_observations(manifest: Path) -> None:
     from uuid import uuid4
 
     from scripts.browser_verification import visual as oracle
@@ -93,7 +99,7 @@ def test_oracle_requires_category_cells_and_all_observations() -> None:
     from scripts.browser_verification.fixture import FixtureExpectation
     from tests.browser_verification.test_contracts import target
 
-    profile = visual.VisualProfile.read(MANIFEST)
+    profile = visual.VisualProfile.read(manifest)
     expected = FixtureExpectation.read(MANIFEST.parent.parent / "expected.json")
     selected = target().model_copy(
         update={

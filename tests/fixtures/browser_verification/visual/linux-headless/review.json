@@ -1,0 +1,55 @@
+{
+  "status": "APPROVED_BASELINE_FREEZE",
+  "scope": "Independent Linux calibration only; no acceptance journey or task 5.1 completion approval.",
+  "reviewer": "/root/review_linux_calibration",
+  "reviewed_at": "2026-10-15T16:53:02Z",
+  "candidate_manifest_sha256": "f46bc4a495d1b212aa0e50c674e3a860f447949b120ed25955549570bc3fc04f",
+  "calibration_record_sha256": "f90e53a590abb1e5037596016356e3e0afabcc0681715c7152409cf6712b0b50",
+  "review_index_sha256": "46149d9703f110f1a29e36b223b2c4eb580377da1328bb7a4ae4a87b141bf249",
+  "requirements": [
+    "3.3",
+    "3.4",
+    "3.5",
+    "3.6",
+    "4.5"
+  ],
+  "reviewed": "All 16 Linux crops and full screenshots visually inspected; both category-copy screenshots inspected; 158 indexed file sizes/hashes verified; crops equal source rectangles; four 11-cell observations match independent expected.json; Windows oracle unchanged.",
+  "approved_inputs": "Exact 16 PNG hashes, geometry, masks, thresholds and runtime payload from candidate manifest; only zero review_sha256 replaced by this record hash.",
+  "baseline_hashes": {
+    "chart-before": "e4755b373a2cd5268a0da2d9c0fd95264c7355cfbf850949ecc3cdc92dbc558d",
+    "middle-before": "efc163881a717eb1036be711a2584fb0fd155efb7b47eeb2f7a3d5dc83a579cd",
+    "range-before": "42a059ba1fc5d9f582cc6d8fe47bfc6e75c2e0013a01ca46a138b1ee88591858",
+    "chart-after": "41451070b0156b2fd1f2d40a82a0e0bc966c70adae03fcaae4d9d8c6ef796ab6",
+    "middle-after": "9e06c59d4d616ba2c1fac1f60855886b88cba0278dbda1e32b8db139b5436cac",
+    "range-after": "666323bf2759bc0e91b357353df9e337d9a0d4e56f6f6649d5bbbc6fa4ded148",
+    "bold": "83947994a9863952bf3fdac4ec4f242f54cc797be7562f710a096e205ab75111",
+    "number": "a85179ab535d46ef7f570a8205355acd8ca369f8289c8a2260896f83893c01b2",
+    "dialog": "bc366a6de2dbd4ecfe234d7e2d1f5febb340b8dc8930bac00f2af84f65ee8346",
+    "title": "0d7f61d25414bdb44945b170f41172fc95e7eb7e8dce27784bb840aab90e6193",
+    "legend": "30783be38dc746f06abc7d9060b586d570f9dd0dd1afcd87a75fe26646c5605b",
+    "series": "ad5a45a4d75b4af6954de6415661e9ddfd6c77663ec9a095ebd474ee1466f2a6",
+    "background": "025ddd15096938d517535645daf487cc65889c1cb21fc8b941cdb3bb4ed987d8",
+    "home": "fdb708014b8b4f654b2e93ff62a34590f59814544e72741a1411dd5e66756dcc",
+    "home-inactive": "82db5da388b77d18c297bc0e62fa6aa8f0239c7b4b481946941864534dc9a279",
+    "expanded-controls": "11f619c7631f05468a885f575425a37100312d8755c4e117638e1d848ba7a84f"
+  },
+  "limitations": [
+    "Calibration used actual UI acquisition without an acceptance oracle.",
+    "Actual Save, saved-byte inspection and fresh-context reopen require subsequent final-source acceptance runs.",
+    "Visible Windows mandatory profile remains MANUAL_VERIFY_REQUIRED; task 5.1 remains unchecked."
+  ],
+  "profile_id": "gridcraft-v0.7.0-chromium1248-debian12-container-swiftshader-headless",
+  "collector_sha256": "34cc5a31e003afe548d3f84af0f0fd03b53770bcd99a9d8de39688ddf206c332",
+  "fixture_sha256": "7a0583c2418c988c4ec1d261e503b30c45aae3f77bc0fc548886fee4cc591ca8",
+  "expectations_sha256": "89e01e4eda740ddced74d047eb2cd360cc1d64819ea85059b96245c35f345bbd",
+  "build_sha256": "ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27",
+  "windows_manifest_sha256": "90a24c02d76245afd787a7c9ee53eeacce678893599e5fbd48b7e01679f9bc33",
+  "windows_review_sha256": "3b306ce353f52644afb014aceeed600d690e06895d25b41a812a958d44bb91c9",
+  "blocking_findings": [],
+  "changed_fractions": {
+    "chart": 0.0138346,
+    "middle": 0.13705,
+    "range": 0.0110517
+  },
+  "reviewer_execution": "No tests or browsers launched. Independent finalized video decoding remains required in later acceptance review."
+}

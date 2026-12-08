@@ -7,6 +7,7 @@ import platform
 import shutil
 import subprocess
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from playwright.async_api import async_playwright
@@ -27,6 +28,7 @@ from scripts.browser_verification.lifecycle import SDKResources
 
 from .release_pin import PIN
 from .test_roundtrip_runtime import FIXTURE, ROOT
+from .test_sensitivity_runtime import assert_result
 
 pytestmark = pytest.mark.integration
 
@@ -145,6 +147,15 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
         bounds=Bounds(action=60, cleanup=60),
         **PIN,
     )
+    config = RunConfig.model_validate(
+        config.model_dump()
+        | {
+            "profile_id": os.environ.get("CRAFTREPORT_BROWSER_PROFILE", config.profile_id),
+            "predecessor_run": UUID(os.environ["CRAFTREPORT_BROWSER_PREDECESSOR"])
+            if os.environ.get("CRAFTREPORT_BROWSER_PREDECESSOR")
+            else None,
+        }
+    )
     config.run_directory.mkdir(parents=True)
     paths = sorted(
         [
@@ -154,10 +165,15 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
             *(ROOT / "tests/fixtures/browser_verification").rglob("*.png"),
             FIXTURE / "reference.xlsx",
             ROOT / "uv.lock",
+            ROOT / "pyproject.toml",
+            ROOT / "quality.toml",
+            ROOT / "breadth.toml",
             ROOT / ".kiro/specs/craftreport-browser-verification/requirements.md",
             ROOT / ".kiro/specs/craftreport-browser-verification/design.md",
         ]
     )
+    if environment_record := os.environ.get("CRAFTREPORT_BROWSER_ENVIRONMENT"):
+        paths.append(Path(environment_record).resolve())
     frozen = tuple(packet.hash_content(path) for path in paths)
     selected = release.resolve_release(config)
     assert isinstance(selected, Succeeded), selected
@@ -191,7 +207,7 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
                 registry,
                 FIXTURE / "reference.xlsx",
                 FixtureExpectation.read(FIXTURE / "expected.json"),
-                visual_profile.VisualProfile.read(FIXTURE / "visual/manifest.json"),
+                visual_profile.VisualProfile.selected(config.profile_id),
             )
         )
     finally:
@@ -203,6 +219,7 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
             encoding="utf-8",
         )
     assert isinstance(prepared, Succeeded)
+    assert_result(result, disconnected, config)
     inputs = packet.PacketInputs(
         config=config,
         deployment=prepared.payload,

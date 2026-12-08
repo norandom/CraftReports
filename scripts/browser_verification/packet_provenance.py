@@ -8,9 +8,26 @@ from pydantic import TypeAdapter
 
 from .contracts import ContentIdentity, Outcome, Succeeded
 from .release import BundleIdentity, ReleaseIdentity
+from .visual_profile import VisualProfile
 
 if TYPE_CHECKING:
+    from .journey import RoundTripResult
     from .packet import PacketInputs
+
+
+def verify_profiles(inputs: PacketInputs, result: RoundTripResult) -> None:
+    from .packet import hash_content
+
+    profile = VisualProfile.selected(inputs.config.profile_id)
+    paths = [profile.root / "manifest.json", profile.root / "review.json"]
+    paths += [profile.root / crop.file for crop in profile.crops.values()]
+    if any(hash_content(path) not in inputs.source_content for path in paths):
+        raise ValueError("missing-frozen-visual-profile")
+    for ready in result.readiness:
+        if isinstance(ready, Succeeded):
+            profile.require_runtime(ready.payload.build_sha256, ready.payload.profile)
+    if any(chart.profile_id != profile.profile_id for chart in result.charts):
+        raise ValueError("chart-profile-mismatch")
 
 
 def verify_provenance(inputs: PacketInputs) -> None:
