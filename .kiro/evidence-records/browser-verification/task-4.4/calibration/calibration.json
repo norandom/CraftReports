@@ -1,0 +1,74 @@
+{
+  "record": "task 4.4 chart-bound calibration (deployment-lifetime-chart-bound-amendment.md B.5-B.6)",
+  "acceptance_evidence": false,
+  "tree": {
+    "head": "a31d9cf89dda4e2eb97664cf82ecfa16e1c361a1",
+    "working_tree": "task 4.4 part B code (config.py Bounds.chart, chart_interactions.py, interactions.py receipt rule) plus the pre-existing uncommitted task 5.1, gridcraft and owner edits",
+    "temporary_edit": "tests/browser_verification/test_visual_runtime.py:106 Bounds(action=60, cleanup=60) -> Bounds(action=60, chart=240, cleanup=60); uncommitted; reverted after run 1 (file has no diff against HEAD afterwards)",
+    "override_mechanism_added": false
+  },
+  "procedure": {
+    "suite": "tests/browser_verification/test_visual_runtime.py -m integration (headless)",
+    "planned_runs": 3,
+    "executed_runs": 1,
+    "cpu_measurement": "Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 60, averaged, taken immediately before the run; no wsl.exe call before the run",
+    "containers": "wsl.exe -d Debian -- docker ps after the run",
+    "other_processes": "no other test or agent process; idle node MCP servers of the agent host only"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "evidence": "artifacts/browser-verification/task-4.4/calibration/run-1/",
+      "run_directory": "run-1/5d4ce409-9f57-4c7b-83f3-bad362faa423",
+      "pytest_exit": 0,
+      "pytest_duration_seconds": 244.28,
+      "host_cpu_percent_avg_60s_before": 21.74,
+      "chart": {
+        "before": {
+          "elapsed_seconds": 68.063,
+          "readbacks": 26,
+          "captures": 14,
+          "seconds_per_cell": 2.618,
+          "readback_cadence_median_gap_seconds": 2.292
+        },
+        "after": {
+          "elapsed_seconds": 53.859,
+          "readbacks": 26,
+          "captures": 17,
+          "seconds_per_cell": 2.071,
+          "readback_cadence_median_gap_seconds": 1.736
+        }
+      },
+      "containers_after": [
+        "17fee889b436 mvibe-proxy-proxy-1 Up 3 minutes (healthy) mvibe-proxy:local",
+        "160c7a38af44 qopenbb-browser-gallery-9837f409fc09-workspace-1 Up 3 minutes (healthy) 4e60fe498e32",
+        "b54bec985455 qopenbb-browser-gallery-9837f409fc09-data-api-1 Up 3 minutes (healthy) 37e2d9f5c0fe",
+        "7321ffacb85a qopenbb-workspace-1 Up 3 minutes (healthy) 8f22fdab935e",
+        "880e7d7cf544 qopenbb-data-api-1 Up 3 minutes (healthy) 225f63760084",
+        "f1e420cd1b14 quant_terminal Up 3 minutes because-security-quant-terminal-quant-terminal"
+      ]
+    }
+  ],
+  "rule": {
+    "text": "chart value = 2 x slowest calibration acquisition, rounded up to the next 10 s, floor 120 s, ceiling 240 s; stop if the rule exceeds 240 s or an acquisition takes >= 1.7 s per cell with host CPU below 30 %",
+    "cadence_condition": {
+      "host_cpu_percent": 21.74,
+      "below_30": true,
+      "slowest_seconds_per_cell_elapsed_basis": 2.618,
+      "slowest_readback_cadence_seconds": 2.292,
+      "at_or_above_1_7": true,
+      "triggered": true
+    },
+    "ceiling_condition": {
+      "slowest_acquisition_seconds": 68.063,
+      "arithmetic": "2 x 68.063 = 136.126 -> next 10 s = 140 s; within [120, 240]",
+      "triggered": false
+    },
+    "resulting_value": null,
+    "resulting_value_note": "Not applied: the cadence stop condition is met on run 1 (both per-cell measures >= 1.7 s at 21.74 % host CPU). Runs 2 and 3 were not executed; the runtime tests keep Bounds(action=60, cleanup=60), i.e. the 120 s chart default. Open finding returned to the owner."
+  },
+  "observations": [
+    "The six unrelated containers reported 'Up 3 minutes' at about 20:41:07, i.e. they started with the distribution when the owned deployment booted it (about 20:37:07-20:38:07). Their start overlapped the start of the run; the pre-run host CPU sample cannot see that load because the distribution was stopped while sampling.",
+    "The open checkpoint (11 readbacks, under the 60 s action bound) took about 29 s (imported.png 20:37:55.11 to fixture-before 20:38:24.13)."
+  ]
+}

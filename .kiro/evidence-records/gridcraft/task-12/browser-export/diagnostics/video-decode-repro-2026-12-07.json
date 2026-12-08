@@ -1,0 +1,31 @@
+[
+  {
+    "file": "artifacts\\gridcraft\\task-12\\browser-export\\44746535-e1c2-4cf0-91b2-81fdc09b95aa\\reopen\\44746535-e1c2-4cf0-91b2-81fdc09b95aa\\videos\\page@7e8df998d2a1d500cb284bebaf9805f9.webm",
+    "bytes": 24171177,
+    "chromium": "156.0.8078.4",
+    "result": "decoded",
+    "decoded_frame": true,
+    "duration": 271.08,
+    "seconds": 2.8
+  },
+  {
+    "file": "artifacts\\gridcraft\\task-12\\browser-export\\44746535-e1c2-4cf0-91b2-81fdc09b95aa\\verifier\\44746535-e1c2-4cf0-91b2-81fdc09b95aa\\videos\\page@3a9952166c2f845acdb723d6d593135f.webm",
+    "bytes": 92320954,
+    "chromium": "156.0.8078.4",
+    "result": "failed",
+    "error_type": "ValueError",
+    "error": "video-context-close-failed",
+    "trace_tail": "ridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_frame.py\", line 346, in evaluate\n    await self._channel.send(\n  File \"D:\\Source\\GridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_connection.py\", line 78, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Source\\GridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_connection.py\", line 636, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TargetClosedError: Page.evaluate: Target page, context or browser has been closed\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"D:\\BuildArtifacts\\Temp\\claude\\d5a8d5b24b177ca7\\b665ebc7-179d-43fc-823a-a05dfc958666\\scratchpad\\decode_repro.py\", line 39, in main\n    evidence = await decode_video(browser, video, owner, time.monotonic() + 120)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Source\\GridDash\\scripts\\browser_verification\\evidence.py\", line 324, in decode_video\n    raise ValueError(\"video-context-close-failed\")\nValueError: video-context-close-failed\n",
+    "seconds": 29.7
+  },
+  {
+    "file": "artifacts\\gridcraft\\task-12\\browser-export\\44746535-e1c2-4cf0-91b2-81fdc09b95aa\\videos\\page@30f647e75b6986e6f2ea7caa02745fc3.webm",
+    "bytes": 114221574,
+    "chromium": "156.0.8078.4",
+    "result": "failed",
+    "error_type": "ValueError",
+    "error": "video-context-close-failed",
+    "trace_tail": "ridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_frame.py\", line 346, in evaluate\n    await self._channel.send(\n  File \"D:\\Source\\GridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_connection.py\", line 78, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Source\\GridDash\\.venv\\Lib\\site-packages\\playwright\\_impl\\_connection.py\", line 636, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TargetClosedError: Page.evaluate: Target page, context or browser has been closed\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"D:\\BuildArtifacts\\Temp\\claude\\d5a8d5b24b177ca7\\b665ebc7-179d-43fc-823a-a05dfc958666\\scratchpad\\decode_repro.py\", line 39, in main\n    evidence = await decode_video(browser, video, owner, time.monotonic() + 120)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\Source\\GridDash\\scripts\\browser_verification\\evidence.py\", line 324, in decode_video\n    raise ValueError(\"video-context-close-failed\")\nValueError: video-context-close-failed\n",
+    "seconds": 50.3
+  }
+]

@@ -1,0 +1,4 @@
+Inputs of video-decode-repro-2026-12-07.json (deadline per decode: 120 s; script: video-decode-repro-2026-12-07.py.txt)
+fa986f46a7ef8e55593899f9d04a68139f79bb99cc1018497247dfc7ddc99d43 24171177 .\artifacts\gridcraft\task-12\browser-export\44746535-e1c2-4cf0-91b2-81fdc09b95aa\reopen\44746535-e1c2-4cf0-91b2-81fdc09b95aa\videos\page@7e8df998d2a1d500cb284bebaf9805f9.webm
+104a1e5313f46619b9e3f9f9996348717b9bdcaa0f06ec4ac884dc8e36a98eff 92320954 .\artifacts\gridcraft\task-12\browser-export\44746535-e1c2-4cf0-91b2-81fdc09b95aa\verifier\44746535-e1c2-4cf0-91b2-81fdc09b95aa\videos\page@3a9952166c2f845acdb723d6d593135f.webm
+78117778f7c7efdd1526f1d23437868777897011683ab5003ba62ec496712535 114221574 .\artifacts\gridcraft\task-12\browser-export\44746535-e1c2-4cf0-91b2-81fdc09b95aa\videos\page@30f647e75b6986e6f2ea7caa02745fc3.webm

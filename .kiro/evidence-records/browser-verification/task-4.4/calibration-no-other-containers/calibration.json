@@ -1,0 +1,77 @@
+{
+  "record": "task 4.4 chart-bound calibration without the six unrelated containers (owner decisions 2026-12-07)",
+  "acceptance_evidence": false,
+  "owner_decisions": [
+    "The controller stopped the six unrelated Debian containers before these runs (restart policy unless-stopped); they were not started by this work.",
+    "Per-cell measure for the stop rule: median gap between readbacks (selected-*.png mtimes inside the chart window); elapsed / readbacks also recorded.",
+    "Report only; the runtime tests' chart value is not set and the four suites are not run."
+  ],
+  "tree": {
+    "head": "a31d9cf89dda4e2eb97664cf82ecfa16e1c361a1",
+    "working_tree": "task 4.4 part B code plus the pre-existing uncommitted task 5.1, gridcraft and owner edits",
+    "temporary_edit": "tests/browser_verification/test_visual_runtime.py:106 Bounds(action=60, cleanup=60) -> Bounds(action=60, chart=240, cleanup=60) for runs 1-3; reverted afterwards (git diff empty)",
+    "override_mechanism_added": false
+  },
+  "procedure": {
+    "suite": "tests/browser_verification/test_visual_runtime.py -m integration (headless), three consecutive runs, one at a time",
+    "cpu_measurement": "Get-Counter '\\Processor(_Total)\\% Processor Time' -SampleInterval 1 -MaxSamples 60 averaged, immediately before each run; no wsl.exe call before a run",
+    "containers": "wsl.exe -d Debian -- docker ps -a --format '{{.Names}} {{.Status}}' after each run"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "run_directory": "run-1/0b7e6263-1896-41a9-bd52-62c9e70c0e4c",
+      "pytest_exit": 0,
+      "pytest_duration_seconds": 216.67,
+      "host_cpu_percent_avg_60s_before": 8.73,
+      "before": {"elapsed_seconds": 63.406, "median_readback_gap_seconds": 2.163, "elapsed_per_readback_seconds": 2.439, "readbacks": 26, "captures": 14},
+      "after": {"elapsed_seconds": 61.313, "median_readback_gap_seconds": 2.048, "elapsed_per_readback_seconds": 2.358, "readbacks": 26, "captures": 16},
+      "unrelated_containers_after": "all six Exited (mvibe-proxy-proxy-1 143, qopenbb-browser-gallery-*-workspace-1 143, qopenbb-browser-gallery-*-data-api-1 0, qopenbb-workspace-1 143, qopenbb-data-api-1 0, quant_terminal 137), 5 minutes ago"
+    },
+    {
+      "run": 2,
+      "run_directory": "run-2/b50b0ce3-d379-47ca-b2df-8fde76ff2ef7",
+      "pytest_exit": 0,
+      "pytest_duration_seconds": 237.41,
+      "host_cpu_percent_avg_60s_before": 40.24,
+      "before": {"elapsed_seconds": 56.766, "median_readback_gap_seconds": 1.907, "elapsed_per_readback_seconds": 2.183, "readbacks": 26, "captures": 14},
+      "after": {"elapsed_seconds": 58.797, "median_readback_gap_seconds": 2.084, "elapsed_per_readback_seconds": 2.261, "readbacks": 26, "captures": 16},
+      "unrelated_containers_after": "all six Exited, 10 minutes ago"
+    },
+    {
+      "run": 3,
+      "run_directory": "run-3/93c660a6-4e20-4075-b77b-b0bb2bd7a698",
+      "pytest_exit": 0,
+      "pytest_duration_seconds": 184.19,
+      "host_cpu_percent_avg_60s_before": 11.52,
+      "before": {"elapsed_seconds": 49.187, "median_readback_gap_seconds": 1.675, "elapsed_per_readback_seconds": 1.892, "readbacks": 26, "captures": 14},
+      "after": {"elapsed_seconds": 52.046, "median_readback_gap_seconds": 1.778, "elapsed_per_readback_seconds": 2.002, "readbacks": 26, "captures": 16},
+      "unrelated_containers_after": "all six Exited, 14 minutes ago"
+    }
+  ],
+  "comparison_with_containers_running": {
+    "source": "../calibration/calibration.json run 1 (host CPU 21.74 %)",
+    "before": {"elapsed_seconds": 68.063, "median_readback_gap_seconds": 2.292, "elapsed_per_readback_seconds": 2.618},
+    "after": {"elapsed_seconds": 53.859, "median_readback_gap_seconds": 1.736, "elapsed_per_readback_seconds": 2.071}
+  },
+  "rule": {
+    "slowest_acquisition_seconds": 63.406,
+    "arithmetic": "2 x 63.406 = 126.812 -> next 10 s = 130 s; floor 120, ceiling 240 -> 130 s",
+    "value_rule_would_yield_seconds": 130,
+    "ceiling_condition_triggered": false,
+    "stop_condition": "median readback gap >= 1.7 s with host CPU < 30 %",
+    "stop_condition_per_run": {
+      "run-1 (8.73 %)": "met: before 2.163, after 2.048",
+      "run-2 (40.24 %)": "not applicable: CPU not below 30 % (gaps 1.907 / 2.084)",
+      "run-3 (11.52 %)": "met: after 1.778 (before 1.675 is below 1.7)"
+    },
+    "stop_condition_met": true,
+    "value_applied": false
+  },
+  "observations": [
+    "Without the six containers the chart acquisitions took 49.2-63.4 s at median gaps of 1.68-2.16 s; with them (one run) 53.9-68.1 s at 1.74-2.29 s. The ranges overlap; no-container run 1 (8.73 % CPU) was slower than the with-container after phase.",
+    "Durations fell monotonically across the three consecutive runs (before: 63.4, 56.8, 49.2 s), so run-to-run variation is at least as large as the with/without difference.",
+    "Run 2's pre-run CPU (40.24 %) included host desktop processes outside this work; a spot check before run 3 showed RoyalTS, ZCode, several claude processes, ProcessLasso and com.docker.backend as the largest cumulative CPU users.",
+    "October accepted runs had cadence 1.31-1.56 s; none of these runs reached that."
+  ]
+}

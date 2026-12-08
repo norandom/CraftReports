@@ -1,0 +1,68 @@
+"""Reproduce the current decode_video behaviour on the retained run-3 recordings."""
+
+import asyncio
+import json
+import sys
+import time
+import traceback
+from pathlib import Path
+from uuid import uuid4
+
+root = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(root))
+
+from playwright.async_api import async_playwright  # noqa: E402
+
+from scripts.browser_verification import journey  # noqa: E402
+from scripts.browser_verification.evidence import decode_video  # noqa: E402
+from scripts.browser_verification.lifecycle import SDKResources  # noqa: E402
+
+run = root / "artifacts/gridcraft/task-12/browser-export/44746535-e1c2-4cf0-91b2-81fdc09b95aa"
+videos = sorted(run.rglob("*.webm"), key=lambda p: p.stat().st_size)
+
+
+async def main() -> list[dict[str, object]]:
+    results: list[dict[str, object]] = []
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        try:
+            for video in videos:
+                registry = journey.ResourceRegistry(uuid4())
+                owner = SDKResources(registry)
+                started = time.monotonic()
+                entry: dict[str, object] = {
+                    "file": str(video.relative_to(root)),
+                    "bytes": video.stat().st_size,
+                    "chromium": browser.version,
+                }
+                try:
+                    evidence = await decode_video(browser, video, owner, time.monotonic() + 120)
+                    entry["result"] = "decoded"
+                    entry["decoded_frame"] = evidence.decoded_frame
+                    entry["duration"] = evidence.duration
+                except BaseException as error:  # record exactly what the current decoder does
+                    entry["result"] = "failed"
+                    entry["error_type"] = type(error).__name__
+                    entry["error"] = str(error)[:600]
+                    entry["trace_tail"] = traceback.format_exc()[-1200:]
+                finally:
+                    try:
+                        await owner.close_all(30)
+                    except BaseException as error:
+                        entry["close_error"] = repr(error)[:300]
+                entry["seconds"] = round(time.monotonic() - started, 1)
+                results.append(entry)
+                print(json.dumps({k: entry[k] for k in ("file", "bytes", "result")}), flush=True)
+                if not browser.is_connected():
+                    browser = await playwright.chromium.launch(headless=True)
+        finally:
+            if browser.is_connected():
+                await browser.close()
+    return results
+
+
+out = asyncio.run(main())
+target = run.parent / "diagnostics" / "video-decode-repro-2026-12-07.json"
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(json.dumps(out, indent=2), encoding="utf-8")
+print("written", target)
