@@ -380,7 +380,11 @@ class VideoServer:
         if self.server is not None:
             self.server.close()
         for writer in self.writers:
-            writer.transport.abort()
+            # A transport whose normal teardown already ran released its loop
+            # reference, so aborting it again would raise; closing transports
+            # settle on their own. Live connections still abort exactly once.
+            if not writer.transport.is_closing():
+                writer.transport.abort()
         for task in self.handlers:
             task.cancel()
         await asyncio.gather(*self.handlers, return_exceptions=True)
