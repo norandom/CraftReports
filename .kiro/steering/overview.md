@@ -40,7 +40,8 @@ the overnight run ended. The [continuation record](../specs/craftreport-reportin
 retains supplied metrics, one live GridCraft table/line-chart template, shared
 controls, REST/MCP and verified XLSX delivery. The subsequent
 [calibration approval](../specs/craftreport-reporting-facade/first-release-calibration-approval.md)
-covers only snapshot-storage's 2,000 aggregate cap through its enforcing task
+covers only snapshot-storage's 2,000 aggregate cap (raised to 2,050 by the 2026-12-08
+owner decision for the snapshot-runtime task 6.1 control-linkage fix) through its enforcing task
 and the fixed chart line width of 2.25 points through actual profile verification.
 The original overnight deadline is historical; these explicit owner decisions
 authorize continued implementation. Other domains/apps remain parked.

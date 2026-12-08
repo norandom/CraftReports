@@ -548,3 +548,293 @@ def test_open_snapshot_application_exposes_runtime_reconcile_end_to_end(tmp_path
             assert rec_receipt.result_availability is Availability.AVAILABLE
 
     asyncio.run(exercise())
+
+
+class UnavailableReader:
+    """Boundary failure: the binding resource read used by reconciliation is unavailable."""
+
+    async def read(self, resource: ResourceRef) -> ports.ServiceUnavailable:
+        return ports.ServiceUnavailable("resources")
+
+
+async def interrupted_control(
+    database: Database, resources: DurableResources, recovery: RecoveryUseCase, running: bool
+) -> tuple[BindingState, str]:
+    """Admit one runtime.control against a bound binding, as a killed host leaves it."""
+    await publish(resources, database)
+    spec = replace(binding_spec(), feed_id=FEED.identity)
+    assert isinstance(await bind(resources, BindRequest(spec, 0), "absent"), ports.ResourceEffect)
+    pending = await DurableJournal(database).list_nonterminal()
+    assert isinstance(pending, tuple)
+    for _, cmd in pending:
+        await recovery.reconcile_operation(ALICE, cmd.receipt.operation_id)
+    state = await resources.bindings.inspect(ALICE, InspectRequest("binding", spec.binding_id))
+    assert isinstance(state, BindingState)
+    if running:
+        state = await resources.bindings.save_binding(
+            ALICE, state, replace(state, revision=state.revision + 1, intent="running")
+        )
+        assert isinstance(state, BindingState)
+    return state, await admit_control(database, state.revision)
+
+
+async def admit_control(
+    database: Database,
+    revision: int,
+    resource: ResourceRef = BINDING,
+    key: OperationKey = OperationKey("runtime.control", "1"),
+) -> str:
+    """Admit one command pinned to ``resource`` at ``revision``, as the kernel does."""
+    pin = (ExpectedVersion(resource, str(revision)),)
+    fp = CanonicalFingerprint()
+    admitted = await DurableJournal(database).admit(
+        CommandIntent(
+            RetryKey(ALICE.deployment_scope, ALICE.subject, key, uuid4().hex),
+            fp(key, {}, (resource,), pin),
+            fp.policy,
+            "control",
+            (),
+            (resource,),
+            pin,
+        )
+    )
+    assert isinstance(admitted, ports.Admitted)
+    return admitted.receipt.operation_id
+
+
+def linked_facts(database: Database, operation_id: str) -> list[str]:
+    """Scopes of the evidence rows linked to one operation, read with plain sqlite3."""
+    import json
+    import sqlite3
+    from contextlib import closing
+
+    with closing(sqlite3.connect(database.path)) as connection:
+        return [
+            json.loads(reference)["scope"]
+            for (reference,) in connection.execute(
+                "SELECT reference_bytes FROM evidence WHERE operation_id = ?", (operation_id,)
+            )
+        ]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "killed_before_save",
+        "running_killed_before_save",
+        "killed_after_save",
+        "running_killed_after_save",
+    ],
+)
+def test_interrupted_control_reconciles_exactly_from_linked_save(tmp_path: Path, case: str) -> None:
+    """A control's intent change carries its operation id (task 6.1 kill finding)."""
+
+    async def exercise() -> None:
+        database = Database(tmp_path / "linked.sqlite3", ALICE.deployment_scope)
+        resources = provider(database)
+        resources.configure_bindings(bind_codec(), BindingResultCodec())
+        scheduler = BindingScheduler(
+            BindingRuntime(resources.bindings, resources.store.queries, RetainedPreparer(database))
+        )
+        recovery = _make_recovery(database, resources, scheduler)
+        try:
+            running = case.startswith("running")
+            state, operation_id = await interrupted_control(database, resources, recovery, running)
+            committed = case.endswith("after_save")
+            # A committed control on a running binding is then bumped again by the sweep.
+            paused = replace(
+                state, revision=state.revision + 1, intent="running" if running else "paused"
+            )
+            if committed:
+                saved = await resources.bindings.save_binding(ALICE, state, paused, operation_id)
+                assert saved == paused
+            # Restart suspends a running binding, changing its revision but not linkage.
+            await sweep_startup_orphans(DurableJournal(database), resources.bindings)
+            outcome = await recovery.reconcile_operation(ALICE, operation_id)
+            assert isinstance(outcome, ReconcileResult)
+            assert (outcome.status, outcome.operation_state) == (
+                "reconciled",
+                ReceiptState.COMPLETE if committed else ReceiptState.FAILED,
+            )
+            assert outcome.reconciliation_ref is not None
+            if committed:
+                assert outcome.binding == paused
+                assert [ref.scope for ref in outcome.prior_evidence] == ["binding_persisted"]
+                assert outcome.prior_evidence[0].operation_id == operation_id
+            again = await recovery.reconcile_operation(ALICE, operation_id)
+            assert isinstance(again, ReconcileResult) and again.status == "already_terminal"
+            assert again.operation_state is outcome.operation_state
+        finally:
+            await scheduler.aclose()
+            await database.close()
+
+    asyncio.run(exercise())
+
+
+def test_interrupted_control_reports_unavailable_storage(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        database = Database(tmp_path / "unavailable.sqlite3", ALICE.deployment_scope)
+        resources = provider(database)
+        resources.configure_bindings(bind_codec(), BindingResultCodec())
+        scheduler = BindingScheduler(
+            BindingRuntime(resources.bindings, resources.store.queries, RetainedPreparer(database))
+        )
+        recovery = _make_recovery(database, resources, scheduler)
+        try:
+            _, operation_id = await interrupted_control(database, resources, recovery, False)
+            recovery = replace(recovery, resources=UnavailableReader())
+            outcome = await recovery.reconcile_operation(ALICE, operation_id)
+            # Unavailable storage is reported as such, never as ambiguity or absence.
+            assert outcome == ports.ServiceUnavailable("resources")
+        finally:
+            await scheduler.aclose()
+            await database.close()
+
+    asyncio.run(exercise())
+
+
+def test_linked_control_survives_scheduler_writes_and_rejects_foreign_links(
+    tmp_path: Path,
+) -> None:
+    """Scheduler writes may move the revision after admission; the link still holds.
+
+    What stays refused: a reused operation id, a non-control operation, a control
+    admitted for another binding, and a control pinned to a revision newer than the
+    state it changes.
+    """
+
+    async def exercise() -> None:
+        database = Database(tmp_path / "foreign.sqlite3", ALICE.deployment_scope)
+        resources = provider(database)
+        resources.configure_bindings(bind_codec(), BindingResultCodec())
+        scheduler = BindingScheduler(
+            BindingRuntime(resources.bindings, resources.store.queries, RetainedPreparer(database))
+        )
+        recovery = _make_recovery(database, resources, scheduler)
+        store = resources.bindings
+        try:
+            state, operation_id = await interrupted_control(database, resources, recovery, False)
+            # A scheduler write (no operation) lands between admission and the control save.
+            moved = replace(state, revision=state.revision + 1, last_error="tick")
+            assert await store.save_binding(ALICE, state, moved) == moved
+            paused = replace(moved, revision=moved.revision + 1, intent="paused")
+            assert await store.save_binding(ALICE, moved, paused, operation_id) == paused
+            assert linked_facts(database, operation_id) == ["binding_persisted"]
+            decision = await store.read_decision(operation_id)
+            assert not isinstance(decision, (ports.Missing, ports.ServiceUnavailable))
+            assert decision[0] == paused
+
+            later = replace(paused, revision=paused.revision + 1, intent="running")
+            bind_key = OperationKey("runtime.bind", "1")
+            other = ResourceRef("binding", "other-binding")
+            refused = {
+                "reused": operation_id,
+                "not_control": await admit_control(database, paused.revision, key=bind_key),
+                "other_binding": await admit_control(database, paused.revision, other),
+                "newer_pin": await admit_control(database, paused.revision + 1),
+            }
+            for name, foreign in refused.items():
+                outcome = await store.save_binding(ALICE, paused, later, foreign)
+                assert outcome == ports.ServiceUnavailable("binding_save"), name
+                current = await store.inspect(ALICE, InspectRequest("binding", BINDING.identity))
+                assert current == paused, name
+                expected = ["binding_persisted"] if foreign == operation_id else []
+                assert linked_facts(database, foreign) == expected, name
+        finally:
+            await scheduler.aclose()
+            await database.close()
+
+    asyncio.run(exercise())
+
+
+def test_sequential_linked_controls_each_reconcile_to_their_own_state(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        database = Database(tmp_path / "sequential.sqlite3", ALICE.deployment_scope)
+        resources = provider(database)
+        resources.configure_bindings(bind_codec(), BindingResultCodec())
+        scheduler = BindingScheduler(
+            BindingRuntime(resources.bindings, resources.store.queries, RetainedPreparer(database))
+        )
+        recovery = _make_recovery(database, resources, scheduler)
+        try:
+            state, first = await interrupted_control(database, resources, recovery, False)
+            paused = replace(state, revision=state.revision + 1, intent="paused")
+            assert await resources.bindings.save_binding(ALICE, state, paused, first) == paused
+            second = await admit_control(database, paused.revision)
+            running = replace(paused, revision=paused.revision + 1, intent="running")
+            assert await resources.bindings.save_binding(ALICE, paused, running, second) == running
+            await sweep_startup_orphans(DurableJournal(database), resources.bindings)
+            for operation_id, committed in ((first, paused), (second, running)):
+                outcome = await recovery.reconcile_operation(ALICE, operation_id)
+                assert isinstance(outcome, ReconcileResult)
+                assert (outcome.status, outcome.operation_state) == (
+                    "reconciled",
+                    ReceiptState.COMPLETE,
+                )
+                assert outcome.binding == committed
+                again = await recovery.reconcile_operation(ALICE, operation_id)
+                assert isinstance(again, ReconcileResult) and again.status == "already_terminal"
+                assert linked_facts(database, operation_id).count("binding_persisted") == 1
+        finally:
+            await scheduler.aclose()
+            await database.close()
+
+    asyncio.run(exercise())
+
+
+def test_linked_pause_behind_held_start_handoff_stays_pending(tmp_path: Path) -> None:
+    """design.md: a pause waiting behind the bounded start handoff is pending (req 4.2)."""
+
+    async def exercise() -> None:
+        database = Database(tmp_path / "handoff.sqlite3", ALICE.deployment_scope)
+        resources = provider(database)
+        resources.configure_bindings(bind_codec(), BindingResultCodec())
+        entered, release, observed = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+        class HeldStart(StubAppCaller):
+            async def start(self, run: object) -> str:
+                entered.set()
+                await release.wait()
+                return "op-held"
+
+            async def inspect(self, operation_id: str) -> object:
+                # The post-handoff inspection writes outside the fence; hold it until the
+                # pause has saved so the ordering is exactly start -> handoff -> pause.
+                await observed.wait()
+                return await super().inspect(operation_id)
+
+        runtime = BindingRuntime(
+            resources.bindings,
+            resources.store.queries,
+            RetainedPreparer(database),
+            MemoryEvidenceReader(),  # type: ignore[arg-type]
+            HeldStart(),  # type: ignore[arg-type]
+        )
+        scheduler = BindingScheduler(runtime)
+        recovery = _make_recovery(database, resources, scheduler)
+        try:
+            state, operation_id = await interrupted_control(database, resources, recovery, True)
+            # The real scheduler step selects a run and holds the fence inside app.start.
+            step = asyncio.create_task(scheduler.step(ALICE, BINDING.identity))
+            await asyncio.wait_for(entered.wait(), 10)
+            request = ControlRequest(BINDING.identity, "pause", state.generation)
+            pause = asyncio.create_task(scheduler.control(ALICE, request, operation_id))
+            await asyncio.sleep(0.05)
+            assert not pause.done()  # waiting on the lifecycle fence
+            release.set()
+            outcome = await asyncio.wait_for(pause, 10)
+            observed.set()
+            await asyncio.wait_for(step, 10)
+            assert isinstance(outcome, BindingState), outcome
+            assert (outcome.intent, outcome.pause_pending) == ("paused", True)
+            assert outcome.pending_operation_id == "op-held"
+            assert outcome.revision > state.revision + 1  # the handoff wrote in between
+            assert linked_facts(database, operation_id) == ["binding_persisted"]
+            decision = await resources.bindings.read_decision(operation_id)
+            assert not isinstance(decision, (ports.Missing, ports.ServiceUnavailable))
+            assert decision[0] == outcome
+        finally:
+            await scheduler.aclose()
+            await database.close()
+
+    asyncio.run(exercise())

@@ -146,7 +146,7 @@ Canonical checks: focused `uv.exe run --frozen python -m pytest tests/snapshot_r
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 5.7, 6.2, 6.3, 6.5_
 
 - [ ] 6. Prove recovery and deliver the adopter workflow
-- [ ] 6.1 Verify real crash cutpoints and inspectable retention behavior
+- [x] 6.1 Verify real crash cutpoints and inspectable retention behavior
   - Kill/reopen owned host before/after admission, effect commit, result retention and receipt acknowledgement; independently inspect actual rows/bytes and original/recovery identities.
   - Verify stopped-host explicit purge/tombstone behavior, retained retry non-reexecution, second-host protection, unknown schema and provider failure without volatile fallback.
   - Done when each cutpoint yields one committed acceptance or known absence and uncertain effects stay ambiguous; prior failure/recovery evidence remains distinct and missing/unavailable truthful.
@@ -296,3 +296,24 @@ Canonical checks: focused `uv.exe run --frozen python -m pytest tests/snapshot_r
   `artifacts/binding-5-1-reviewretry2/hook.txt`. This accepts immutable binding/run
   persistence only. Lifecycle, actual app effects, XLSX export and the task 6.3
   adopter guide/example remain open; no feature-level completion is claimed.
+- 2026-12-08 owner approved raising snapshot storage to 2,050 LLOC for the task 6.1
+  control-linkage fix (menu decision). Enforced in `quality.toml`,
+  `scripts/quality_policy.py` and the engineering budget tests; the 300-LLOC module,
+  50-LLOC function, McCabe 10 and all other capability limits are unchanged.
+- 6.1 accepted on 2026-12-08 after three independent fresh-context reviews
+  (`artifacts/snapshot-runtime/task-6.1/independent-review.md`, `-2.md`, `-3.md`;
+  the third: ACCEPT WITH NOTES). Installed real-kill journeys hold a host at each
+  persistence cutpoint, SIGKILL it and inspect the SQLite file independently before
+  reopening. Owner decision 2026-12-08: an interrupted `runtime.control` reconciles
+  exactly through a `binding_persisted` fact linked to its operation id and written
+  in the same transaction as the change (present: complete once; absent: failed).
+  Carried to 6.2, both pre-existing and reproduced by the third review: a
+  post-handoff observation write landing between a pause's read and save returns
+  `VersionConflict` (`runtime/scheduler.py`), and reconciling a live pending
+  control by operation id takes no lease, so a concurrent commit can leave the
+  receipt `failed` while the binding is paused (`runtime/recovery.py`). Also for
+  6.2: make the publication-race journey deterministic (a guard-timeout
+  `service_unavailable` for the loser is designed behavior; verify no rows, resend
+  after the winner and require `version_conflict`), assert the cadence sleep with a
+  scripted clock, wire the crash journeys into `--integration`, and update the
+  2,000 figure in `design.md`. Parent task 6 stays open.

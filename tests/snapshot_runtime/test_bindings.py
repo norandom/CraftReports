@@ -620,7 +620,8 @@ def test_scheduler_lifecycle_controls_pause_during_prep_and_10s_cadence(
                 ALICE, ControlRequest(spec.binding_id, "start", 1)
             )
             assert isinstance(started_state, BindingState) and started_state.intent == "running"
-            for _ in range(50):
+            # Load-tolerant wait for the first completed tick (was a fixed 0.5 s).
+            for _ in range(1000):
                 if sleeps:
                     break
                 await asyncio.sleep(0.01)

@@ -115,7 +115,7 @@ class BindingOperations:
             return OutcomeProposal(
                 ports.ServiceUnavailable("binding_access"), EffectDisposition.NONE, (), ()
             )
-        result = await self.scheduler.control(context.principal, request)
+        result = await self.scheduler.control(context.principal, request, context.operation_id)
         if isinstance(result, (ports.Missing, ports.VersionConflict)):
             return OutcomeProposal(result, EffectDisposition.NONE, (), ())
         if isinstance(result, ports.ServiceUnavailable):

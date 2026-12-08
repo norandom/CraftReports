@@ -69,8 +69,10 @@ The owner approved a snapshot-storage-only aggregate limit of 2,000 LLOC in
 the [first-release decision](../specs/craftreport-reporting-facade/first-release-calibration-approval.md),
 following independent review of the exact storage-budget-calibration amendment.
 Snapshot task 4.0 implemented the exact enforcing gate; independent review and
-the accepted-candidate installed hook passed. Its accepted storage aggregate is
-2,000; the original 1,500 allocation is superseded for this owner only. Function 50, module 300, McCabe 10, browser 3,400 and
+the accepted-candidate installed hook passed. Its accepted storage aggregate was
+2,000; on 2026-12-08 the owner raised it to 2,050 LLOC for the snapshot-runtime task 6.1
+control-linkage fix (menu decision, recorded in that spec's tasks.md Implementation Notes
+and enforced in `quality.toml`). The original 1,500 allocation is superseded for this owner only. Function 50, module 300, McCabe 10, browser 3,400 and
 all other existing limits remain unchanged. The allocation covers only the
 existing reviewed first-release storage responsibilities; it grants no extra
 feature scope, ownership transfer or acceptance waiver.
@@ -136,5 +138,5 @@ after independent review. Report task 7.2 implemented exact enforcement; indepen
 canonical fast checks passed. Its acceptance is recorded in that spec. This supersedes only the
 adapters aggregate default, covering the existing report/runtime interfaces.
 Function 50/module 300/McCabe 10, default 1500 for other unexcepted owners,
-browser 3400 and snapshot-storage 2000 remain unchanged. No new feature, ownership
+browser 3400 and snapshot-storage (2000, raised to 2050 by the 2026-12-08 owner decision) remain unchanged. No new feature, ownership
 transfer, generic codec framework or release acceptance waiver is authorized.

@@ -56,6 +56,7 @@ class RuntimeStore(Protocol):
         principal: Principal,
         expected: BindingState,
         candidate: BindingState,
+        operation_id: str | None = None,
     ) -> BindingState | Missing | VersionConflict | ServiceUnavailable: ...
 
     async def select_run(

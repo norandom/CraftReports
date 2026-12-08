@@ -89,10 +89,13 @@ approved = true
 approved_at = "2026-10-15"
 approval_reference = ".kiro/specs/craftreport-snapshot-runtime/design-review.md"
 capability_ids = ["data", "runtime", "snapshot-storage"]
-limits = "50 function / 300 module / 2000 snapshot-storage capability LLOC and McCabe 10; data/runtime retain 1500"
+limits = "50 function / 300 module / 2050 snapshot-storage capability LLOC and McCabe 10; data/runtime retain 1500"
 budget_amendment_reference = ".kiro/specs/craftreport-snapshot-runtime/storage-budget-calibration-amendment.md"
 budget_amendment_approved_at = "2026-10-16"
-budget_gate_state = "implemented-task-4.0; exact-storage-2000-enforced; task-review-accepted"
+budget_gate_state = "implemented-task-6.1; exact-storage-2050-enforced; owner-approved-2026-12-08"
+previous_budget_gate_state = "implemented-task-4.0; exact-storage-2000-enforced; task-review-accepted"
+# History: the owner approved raising snapshot-storage from 2000 to 2050 on 2026-12-08 for
+# the task 6.1 control-linkage fix (menu decision; recorded in the spec's tasks.md notes).
 executable_owner = "development-gates"
 executable_paths = ["scripts/examples/publish_and_recover_snapshot.py", "scripts/examples/snapshot_demo_host.py"]
 content_owner = "public-packs"
@@ -174,10 +177,10 @@ approval_reference = ".kiro/specs/craftreport-browser-verification/second-budget
 [[capability_limits.entries]]
 capability_id = "snapshot-storage"
 rule = "capability-lloc"
-value = 2000
+value = 2050
 approved = true
 owner = "project-owner"
-rationale = "Owner approved storage-only calibration on 2026-10-16; all other global and local limits remain unchanged"
+rationale = "Owner approved storage-only calibration on 2026-10-16 (2000) and its raise to 2050 on 2026-12-08 for the task 6.1 control-linkage fix; all other global and local limits remain unchanged"
 approval_reference = ".kiro/specs/craftreport-snapshot-runtime/storage-budget-calibration-amendment.md"
 
 [[capability_limits.entries]]

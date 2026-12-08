@@ -19,7 +19,7 @@ CAPABILITY_LIMITS = {
         ".kiro/specs/craftreport-browser-verification/second-budget-calibration-proposal.md",
     ),
     "snapshot-storage": (
-        2000,
+        2050,
         "snapshot-runtime",
         ".kiro/specs/craftreport-snapshot-runtime/storage-budget-calibration-amendment.md",
     ),

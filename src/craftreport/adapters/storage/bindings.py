@@ -45,6 +45,7 @@ from craftreport.runtime.values import (
 )
 
 _KEY = OperationKey("runtime.bind", "1")
+_CONTROL = OperationKey("runtime.control", "1")
 
 
 def transition(before: BindingState | None, request: BindRequest) -> BindingState:
@@ -108,6 +109,30 @@ def validate_fact(
     owner = connection.execute(
         select(feeds.c.subject).where(feeds.c.feed_id == feed.identity)
     ).scalar_one()
+    if reference.operation == _CONTROL:
+        # The owner's admitted control for this binding, pinned no later than the state it
+        # changes (scheduler writes may land between admission and the fenced save), one
+        # same-spec revision step; _save refuses a second link for one operation.
+        pin = versions[0].version if len(versions) == 1 else ""
+        if (
+            retained.receipt.operation != _CONTROL
+            or intent.retry_key.operation != _CONTROL
+            or intent.retry_key.subject != owner
+            or intent.retry_key.deployment_scope != store.database.deployment.identity
+            or intent.resources != (resource,)
+            or retained.receipt.resources != intent.resources
+            or retained.receipt.expected_versions != versions
+            or tuple(p.resource for p in versions) != (resource,)
+            or before is None
+            or not pin.isdecimal()
+            or int(pin) > before.revision
+            or before.spec != after.spec
+            or after.revision != before.revision + 1
+            or after.generation - before.generation not in (0, 1)
+            or reference.resource_versions != (ExpectedVersion(resource, str(after.revision)),)
+        ):
+            raise ValueError("Control fact admission or transition differs")
+        return after
     if (
         reference.operation != _KEY
         or retained.receipt.operation != _KEY
@@ -311,15 +336,35 @@ class BindingStore:
             )
         after = transition(before, request)
         pins = (ExpectedVersion(resource, str(after.revision)), guard.owner.preconditions(guard)[1])
+        self._write(connection, after, principal.subject, operation_id, before is None)
+        ref = self._link(connection, operation_id, _KEY, before, after, pins)
+        if (
+            self._owned(connection, principal, InspectRequest("binding", request.spec.binding_id))
+            != after
+        ):
+            raise ValueError("Binding readback differs")
+        return ports.ResourceEffect(
+            EffectDisposition.APPLIED if before != after else EffectDisposition.NONE, pins, (ref,)
+        )
+
+    def _link(
+        self,
+        connection: Connection,
+        operation_id: str,
+        key: OperationKey,
+        before: BindingState | None,
+        after: BindingState,
+        pins: tuple[ExpectedVersion, ...],
+    ) -> EvidenceRef:
+        """Retain the operation-linked committed binding fact in the same transaction."""
         fact: JsonObject = {
             "schema_version": "1",
             "before": None if before is None else self.result_codec.encode(before),
             "after": self.result_codec.encode(after),
         }
         payload, digest = encode_object(fact, max_bytes=2_097_152)
-        ref = EvidenceRef(uuid4().hex, "binding_persisted", operation_id, _KEY, pins, digest)
+        ref = EvidenceRef(uuid4().hex, "binding_persisted", operation_id, key, pins, digest)
         self.verify_fact(connection, ref, fact)
-        self._write(connection, after, principal.subject, operation_id, before is None)
         ref_bytes, ref_digest = encode_evidence(ref)
         connection.execute(
             insert(evidence).values(
@@ -331,18 +376,10 @@ class BindingStore:
                 fact_digest=digest,
             )
         )
-        if (
-            self._owned(connection, principal, InspectRequest("binding", request.spec.binding_id))
-            != after
-            or DurableEvidence(self.database, self.verify_fact)
-            .inspect_one(connection, ref)
-            .availability
-            is not Availability.AVAILABLE
-        ):
-            raise ValueError("Binding readback differs")
-        return ports.ResourceEffect(
-            EffectDisposition.APPLIED if before != after else EffectDisposition.NONE, pins, (ref,)
-        )
+        status = DurableEvidence(self.database, self.verify_fact).inspect_one(connection, ref)
+        if status.availability is not Availability.AVAILABLE:
+            raise ValueError("Binding fact readback differs")
+        return ref
 
     def _write(
         self,
@@ -412,10 +449,11 @@ class BindingStore:
         principal: Principal,
         expected: BindingState,
         candidate: BindingState,
+        operation_id: str | None = None,
     ) -> BindingState | ports.Missing | ports.VersionConflict | ports.ServiceUnavailable:
         try:
             return await self.database.transaction(
-                lambda c: self._save(c, principal, expected, candidate)
+                lambda c: self._save(c, principal, expected, candidate, operation_id)
             )
         except STORAGE_FAILURES:
             return ports.ServiceUnavailable("binding_save")
@@ -426,6 +464,7 @@ class BindingStore:
         principal: Principal,
         expected: BindingState,
         candidate: BindingState,
+        operation_id: str | None = None,
     ) -> BindingState | ports.Missing | ports.VersionConflict:
         current = self._owned(
             connection, principal, InspectRequest("binding", expected.spec.binding_id)
@@ -448,6 +487,12 @@ class BindingStore:
             .one()
         )
         self._write(connection, candidate, principal.subject, owner["operation_id"])
+        if operation_id is not None:
+            linked = select(evidence.c.identity).where(evidence.c.operation_id == operation_id)
+            if connection.execute(linked).first() is not None:
+                raise ValueError("Control operation is already linked")
+            pin = (ExpectedVersion(res, str(candidate.revision)),)
+            self._link(connection, operation_id, _CONTROL, current, candidate, pin)
         if (
             self._owned(connection, principal, InspectRequest("binding", current.spec.binding_id))
             != candidate

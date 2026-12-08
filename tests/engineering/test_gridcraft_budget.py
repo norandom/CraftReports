@@ -54,7 +54,7 @@ def test_actual_policy_enforces_approved_gridcraft_limit() -> None:
     [
         (GRIDCRAFT, "gridcraft", 2600),
         ("src/craftreport/adapters", "adapters", 1800),
-        ("src/craftreport/adapters/storage", "snapshot-storage", 2000),
+        ("src/craftreport/adapters/storage", "snapshot-storage", 2050),
         ("scripts/browser_verification", "browser-verification", 3900),
         ("src/craftreport/runtime", "runtime", 1500),
         ("scripts/gates", "development-gates", 1500),

@@ -79,6 +79,7 @@ class BindingScheduler:
         self,
         principal: Principal,
         request: ControlRequest,
+        operation_id: str | None = None,
     ) -> BindingState | ports.Missing | ports.VersionConflict | ports.ServiceUnavailable:
         slot = self.fence_for(request.binding_id, principal)
         async with slot.fence:
@@ -104,7 +105,8 @@ class BindingScheduler:
             ):
                 return ports.ServiceUnavailable("recovery_required")
             updated, pending_op = self._transition_control(current, request.action, slot.in_flight)
-            saved = await self.runtime.store.save_binding(principal, current, updated)
+            # The control's own operation is linked atomically to its intent change.
+            saved = await self.runtime.store.save_binding(principal, current, updated, operation_id)
             if not isinstance(saved, BindingState):
                 return saved
             if request.action in ("start", "resume"):

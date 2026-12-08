@@ -295,6 +295,7 @@ class RecoveryUseCase:
         principal: Principal,
         current: Receipt,
         prior: tuple[EvidenceRef, ...],
+        external: EffectObservation | None,
     ) -> ReconcileResult | ports.ServiceUnavailable | None:
         if current.operation == OperationKey("snapshot.publish", "1"):
             dec = await self.snapshots.read_decision(current.operation_id)
@@ -315,7 +316,11 @@ class RecoveryUseCase:
                 dec.completion_pins,
                 dec.evidence,
             )
-        if current.operation == OperationKey("runtime.bind", "1"):
+        # runtime.control links its intent change to its operation in the same save, so
+        # the linked fact decides it exactly unless an external observation is supplied.
+        if current.operation == OperationKey("runtime.bind", "1") or (
+            external is None and current.operation == OperationKey("runtime.control", "1")
+        ):
             bdec = await self.bindings.read_decision(current.operation_id)
             if isinstance(bdec, (ports.ServiceUnavailable, ports.Missing)):
                 return (
@@ -356,7 +361,7 @@ class RecoveryUseCase:
             if not isinstance(marked, Receipt):
                 return marked
             current = marked
-        local = await self._reconcile_local(principal, current, prior)
+        local = await self._reconcile_local(principal, current, prior, external)
         return (
             local
             if local is not None
@@ -376,8 +381,6 @@ class RecoveryUseCase:
                 return inspected
             external = inspected if isinstance(inspected, EffectObservation) else None
         if external is None:
-            if current.operation == OperationKey("runtime.control", "1"):
-                return await self._record_absent(current, prior, EvidencePolicy())
             return ReconcileResult(
                 "ambiguous", current.operation_id, ReceiptState.AMBIGUOUS, None, prior
             )

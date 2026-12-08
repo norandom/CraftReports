@@ -10,7 +10,7 @@ APPROVAL = ".kiro/specs/craftreport-snapshot-runtime/storage-budget-calibration-
 STORAGE = "src/craftreport/adapters/storage"
 ENTRY = (
     '\n[[capability_limits.entries]]\ncapability_id = "snapshot-storage"\n'
-    'rule = "capability-lloc"\nvalue = 2000\napproved = true\nowner = "project-owner"\n'
+    'rule = "capability-lloc"\nvalue = 2050\napproved = true\nowner = "project-owner"\n'
     'rationale = "Owner approved storage calibration"\n'
     f'approval_reference = "{APPROVAL}"\n'
 )
@@ -46,7 +46,7 @@ def source(root: Path, prefix: str, total: int) -> None:
 @pytest.mark.parametrize(
     ("prefix", "owner", "limit"),
     [
-        (STORAGE, "snapshot-storage", 2000),
+        (STORAGE, "snapshot-storage", 2050),
         ("src/craftreport/runtime", "runtime", 1500),
         ("src/craftreport/adapters", "adapters", 1500),
         ("scripts/browser_verification", "browser-verification", 3900),
@@ -92,14 +92,14 @@ def test_storage_local_bounds(repository: Path) -> None:
         for owner in ("unknown", "runtime", "*")
     ]
     + [
-        ("value = 2000", f"value = {value}")
-        for value in ("0", "-1", "true", "2000.0", '"2000"', "2001", "1500", "3400")
+        ("value = 2050", f"value = {value}")
+        for value in ("0", "-1", "true", "2050.0", '"2050"', "2051", "2000", "1500", "3400")
     ]
     + [
         ('rule = "capability-lloc"', 'rule = "module-lloc"'),
         ('owner = "project-owner"', 'owner = " "'),
         ('owner = "project-owner"', 'owner = "unapproved-owner"'),
-        ("value = 2000\napproved = true", "value = 2000\napproved = false"),
+        ("value = 2050\napproved = true", "value = 2050\napproved = false"),
         (
             "[scope_approval.snapshot-runtime]\napproved = true",
             "[scope_approval.snapshot-runtime]\napproved = false",
