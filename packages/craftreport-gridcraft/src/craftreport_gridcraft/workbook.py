@@ -74,12 +74,6 @@ _COLUMNS = tuple(
 def validate_mapping(
     prepared: PreparedReport, quality: QualityEvaluation, layout: OwnedLayout
 ) -> MappingPlan | AppIssue:
-    return _candidate_mapping(prepared, quality, layout)
-
-
-def _candidate_mapping(
-    prepared: PreparedReport, quality: QualityEvaluation, layout: OwnedLayout
-) -> MappingPlan | AppIssue:
     """Validate the exact mapping shared by public admission and isolated fidelity checks."""
     if layout.profile != PROFILE or not profile_matches(layout.target):
         return AppIssue("untested", ("profile",))
@@ -93,12 +87,12 @@ def _candidate_mapping(
         prepared.snapshot,
         prepared.content_digest,
     ) != (
-        layout.definition,
-        layout.template,
-        layout.theme,
-        layout.pack,
-        layout.snapshot,
-        layout.prepared_digest,
+        layout.run.definition,
+        layout.run.template,
+        layout.run.theme,
+        layout.run.pack,
+        layout.run.snapshot,
+        layout.run.prepared_digest,
     ):
         return AppIssue("conflict", ("pins",))
     if prepared.presentation != THEME or prepared.theme != THEME.version_pin:
@@ -121,6 +115,9 @@ def _candidate_mapping(
     if issue is None and not prepared_content_matches(prepared):
         return AppIssue("conflict", ("prepared", "content_digest"))
     return issue or MappingPlan(prepared, quality, layout, _cells(prepared, quality, layout))
+
+
+_candidate_mapping = validate_mapping
 
 
 def _content_issue(prepared: PreparedReport) -> AppIssue | None:
@@ -181,19 +178,26 @@ def _cells(p: PreparedReport, q: QualityEvaluation, layout: OwnedLayout) -> tupl
         Cell("A3", q.validation_summary, R.NOTE),
     ]
     table, chart = p.tables[0], p.charts[0]
-    for j, column in enumerate(table.columns):
-        cells.append(Cell(f"{chr(65 + j)}5", column.display_label, R.HEADER))
+    for j, col in enumerate(table.columns):
         cells.extend(
-            Cell(f"{chr(65 + j)}{6 + i}", cast(str | int, row[j]), column.role)
-            for i, row in enumerate(table.rows)
+            (
+                Cell(f"{chr(65 + j)}5", col.display_label, R.HEADER),
+                *(
+                    Cell(f"{chr(65 + j)}{6 + i}", cast(str | int, r[j]), col.role)
+                    for i, r in enumerate(table.rows)
+                ),
+            )
         )
-    cells.extend((Cell("F5", "Category", R.HEADER), Cell("G5", "Series", R.HEADER)))
     cells.extend(
-        Cell(f"F{6 + i}", cast(str, v), R.ROW_LABEL) for i, v in enumerate(chart.categories)
-    )
-    cells.extend(
-        Cell(f"G{6 + i}", cast(int | None, v), R.OUTPUT)
-        for i, v in enumerate(chart.series[0].values)
+        (
+            Cell("F5", "Category", R.HEADER),
+            Cell("G5", "Series", R.HEADER),
+            *(Cell(f"F{6 + i}", cast(str, v), R.ROW_LABEL) for i, v in enumerate(chart.categories)),
+            *(
+                Cell(f"G{6 + i}", cast(int | None, v), R.OUTPUT)
+                for i, v in enumerate(chart.series[0].values)
+            ),
+        )
     )
     pins = (p.definition, p.template, p.theme, p.pack.version_pin, layout.profile.pin)
     metadata = [
@@ -216,16 +220,20 @@ def _cells(p: PreparedReport, q: QualityEvaluation, layout: OwnedLayout) -> tupl
         ("quality_scope", q.scope_label, None),
     ]
     for row, (label, value, digest) in enumerate(metadata, 1):
-        cells.extend((Cell(f"J{row}", label, R.HEADER), Cell(f"K{row}", value, R.SOURCE)))
-        if digest is not None:
-            cells.append(Cell(f"L{row}", digest, R.SOURCE))
+        cells.extend(
+            (
+                Cell(f"J{row}", label, R.HEADER),
+                Cell(f"K{row}", value, R.SOURCE),
+                *((Cell(f"L{row}", digest, R.SOURCE),) if digest is not None else ()),
+            )
+        )
     return tuple(cells)
 
 
 def bootstrap(plan: MappingPlan, document_marker: str) -> bytes | AppIssue:
     if document_marker != plan.layout.document_marker:
         return AppIssue("conflict", ("document_marker",), "bootstrap")
-    checked = _candidate_mapping(plan.prepared, plan.quality, plan.layout)
+    checked = validate_mapping(plan.prepared, plan.quality, plan.layout)
     if isinstance(checked, AppIssue) or checked != plan:
         return AppIssue("conflict", ("plan",), "bootstrap")
     output = io.BytesIO()
@@ -241,20 +249,21 @@ def bootstrap(plan: MappingPlan, document_marker: str) -> bytes | AppIssue:
 
 def _write(book: xlsxwriter.Workbook, plan: MappingPlan) -> None:
     sheet = book.add_worksheet("Report")  # pyright: ignore[reportUnknownMemberType]
-    formats: dict[R, Format] = {}
-    for role, style in THEME.styles:
-        properties: dict[str, object] = {
-            "font_name": style.font_family,
-            "font_size": style.size_pt,
-            "bold": style.bold,
-            "italic": style.italic,
-            "font_color": style.color,
-            "align": style.alignment,
-            "text_wrap": style.wrap,
-        }
-        if style.fill:
-            properties["bg_color"] = style.fill
-        formats[role] = book.add_format(properties)  # pyright: ignore[reportUnknownMemberType]
+    formats: dict[R, Format] = {
+        role: book.add_format(  # pyright: ignore[reportUnknownMemberType]
+            {
+                "font_name": s.font_family,
+                "font_size": s.size_pt,
+                "bold": s.bold,
+                "italic": s.italic,
+                "font_color": s.color,
+                "align": s.alignment,
+                "text_wrap": s.wrap,
+                **({"bg_color": s.fill} if s.fill else {}),
+            }
+        )
+        for role, s in THEME.styles
+    }
     numeric = book.add_format(  # pyright: ignore[reportUnknownMemberType]
         {
             "font_name": "Arial",

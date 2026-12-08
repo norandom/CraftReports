@@ -1,5 +1,7 @@
 """App-owned immutable candidate values, without pending runtime substitutes."""
 
+from __future__ import annotations
+
 import json
 from dataclasses import dataclass
 from hashlib import sha256
@@ -7,14 +9,19 @@ from typing import Literal
 
 from craftreport.contracts.outcomes import EvidenceRef
 from craftreport.contracts.pins import VersionPin
-from craftreport.contracts.values import require_immutable, require_positive, require_text
-from craftreport.data.values import SnapshotRef
+from craftreport.contracts.values import require_immutable
 from craftreport.policies.values import QualityEvaluation
 from craftreport.reporting.prepared import PreparedReport
 from craftreport.runtime.values import RunPins
 from craftreport.themes.values import SemanticRole
 from craftreport_gridcraft.app_values import (
+    AppPublicationFact as AppPublicationFact,
+)
+from craftreport_gridcraft.app_values import (
     AppSettings as AppSettings,
+)
+from craftreport_gridcraft.app_values import (
+    ArtifactRef as ArtifactRef,
 )
 from craftreport_gridcraft.app_values import (
     BrowserTarget as BrowserTarget,
@@ -37,6 +44,31 @@ from craftreport_gridcraft.app_values import (
 )
 
 
+def _compute_digest(obj: object, *parts: object) -> None:
+    current = getattr(obj, "content_digest", "")
+    if not current:
+        computed = sha256(":".join(str(p or "") for p in parts).encode("utf-8")).hexdigest()
+        object.__setattr__(obj, "content_digest", computed)
+    else:
+        digest(current)
+
+
+def _fact_base_check(obj: object, target: BrowserTarget, run: RunPins, rev: int, *ids: str) -> None:
+    require_immutable(obj)
+    for i in ids:
+        text(i)
+    matched(target, run)
+    count(rev, 2**63 - 1)
+
+
+def _obs_cand_digests(
+    obs: TargetObservation | None, cand: SavedCandidate | None
+) -> tuple[str, str]:
+    if (obs and type(obs) is not TargetObservation) or (cand and type(cand) is not SavedCandidate):
+        raise ValueError("Invalid target observation or candidate")
+    return (obs.after_fingerprint if obs else "", cand.bytes_digest if cand else "")
+
+
 @dataclass(frozen=True, slots=True)
 class DiscoverRequest:
     def __post_init__(self) -> None:
@@ -54,7 +86,7 @@ class OpenReportRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class ApplyRequest:
+class _VersionedRequest:
     run: RunPins
     expected_version: int
 
@@ -64,13 +96,32 @@ class ApplyRequest:
 
 
 @dataclass(frozen=True, slots=True)
-class VerifyRequest:
-    run: RunPins
-    expected_version: int
+class ApplyRequest(_VersionedRequest):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class VerifyRequest(_VersionedRequest):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class ExportRequest(_VersionedRequest):
+    destination_id: str
+    overwrite: bool = False
+    expected_digest: str | None = None
+    requested_designation: Literal["draft", "validated"] = "validated"
 
     def __post_init__(self) -> None:
-        require_immutable(self)
-        count(self.expected_version, 2**63 - 1)
+        _VersionedRequest.__post_init__(self)
+        text(self.destination_id)
+        if type(self.overwrite) is not bool or self.requested_designation not in (
+            "draft",
+            "validated",
+        ):
+            raise ValueError("Invalid export parameters")
+        if self.expected_digest is not None:
+            digest(self.expected_digest)
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,40 +204,20 @@ class OwnedLayout:
         return self.target.document_marker
 
     @property
-    def definition(self) -> VersionPin:
-        return self.run.definition
-
-    @property
-    def template(self) -> VersionPin:
-        return self.run.template
-
-    @property
-    def theme(self) -> VersionPin:
-        return self.run.theme
-
-    @property
-    def pack(self) -> VersionPin:
-        return self.run.pack
-
-    @property
-    def snapshot(self) -> SnapshotRef:
-        return self.run.snapshot
-
-    @property
     def prepared_digest(self) -> str:
         return self.run.prepared_digest
 
     def __post_init__(self) -> None:
-        require_immutable(self)
-        matched(self.target, self.run)
-        for value in (
+        _fact_base_check(
+            self,
+            self.target,
+            self.run,
+            self.target.navigation_generation,
             self.target.deployment_id,
             self.target.context_id,
             self.target.page_id,
             self.document_marker,
-        ):
-            require_text(value, "layout identity")
-        require_positive(self.target.navigation_generation, "navigation generation")
+        )
         VersionPin("prepared", "1", self.prepared_digest)
 
 
@@ -203,6 +234,21 @@ class MappingPlan:
     quality: QualityEvaluation
     layout: OwnedLayout
     cells: tuple[Cell, ...]
+
+
+_ISSUE_CODES = ("unsupported", "untested", "limit", "conflict", "unavailable")
+_ISSUE_STAGES = (
+    "admit",
+    "bootstrap",
+    "observe",
+    "mutate",
+    "capture",
+    "stage",
+    "inspect",
+    "reopen",
+    "publish",
+)
+_ISSUE_EFFECTS = ("none", "partial", "unknown")
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,20 +271,9 @@ class AppIssue:
     def __post_init__(self) -> None:
         require_immutable(self)
         if (
-            self.code not in ("unsupported", "untested", "limit", "conflict", "unavailable")
-            or self.stage
-            not in (
-                "admit",
-                "bootstrap",
-                "observe",
-                "mutate",
-                "capture",
-                "stage",
-                "inspect",
-                "reopen",
-                "publish",
-            )
-            or self.effect not in ("none", "partial", "unknown")
+            self.code not in _ISSUE_CODES
+            or self.stage not in _ISSUE_STAGES
+            or self.effect not in _ISSUE_EFFECTS
         ):
             raise ValueError("Invalid app issue")
         if type(self.location) is not tuple or any(
@@ -260,31 +295,29 @@ class AppIntentFact:
     content_digest: str = ""
 
     def __post_init__(self) -> None:
-        require_immutable(self)
-        text(self.operation_id)
-        text(self.subject)
-        text(self.deployment_id)
-        matched(self.target, self.run)
-        count(self.revision, 2**63 - 1)
+        _fact_base_check(
+            self,
+            self.target,
+            self.run,
+            self.revision,
+            self.operation_id,
+            self.subject,
+            self.deployment_id,
+            self.created_at,
+        )
         if self.purpose not in ("apply", "export", "inspect"):
             raise ValueError("Invalid app intent purpose")
-        text(self.created_at)
-        if not self.content_digest:
-            parts = (
-                self.operation_id,
-                self.subject,
-                self.deployment_id,
-                self.target.identity.document_id,
-                self.run.run_id,
-                str(self.revision),
-                self.purpose,
-                self.created_at,
-            )
-            object.__setattr__(
-                self, "content_digest", sha256(":".join(parts).encode("utf-8")).hexdigest()
-            )
-        else:
-            digest(self.content_digest)
+        _compute_digest(
+            self,
+            self.operation_id,
+            self.subject,
+            self.deployment_id,
+            self.target.identity.document_id,
+            self.run.run_id,
+            self.revision,
+            self.purpose,
+            self.created_at,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,47 +335,46 @@ class AppObservationFact:
     reason_code: str | None = None
     created_at: str = ""
     content_digest: str = ""
+    # Owning principal. None only for facts stored before it was recorded; such facts
+    # never satisfy evidence inspection (see AppEvidenceReader).
+    principal_id: str | None = None
 
     def __post_init__(self) -> None:
-        require_immutable(self)
-        text(self.operation_id)
-        text(self.subject)
-        text(self.deployment_id)
-        matched(self.target, self.run)
-        count(self.revision, 2**63 - 1)
+        _fact_base_check(
+            self,
+            self.target,
+            self.run,
+            self.revision,
+            self.operation_id,
+            self.subject,
+            self.deployment_id,
+        )
         if self.outcome not in ("complete", "partial", "ambiguous", "failed"):
             raise ValueError("Invalid app observation outcome")
-        if self.observation is not None and type(self.observation) is not TargetObservation:
-            raise ValueError("Invalid target observation")
-        if self.candidate is not None and type(self.candidate) is not SavedCandidate:
-            raise ValueError("Invalid saved candidate")
+        obs_d, cand_d = _obs_cand_digests(self.observation, self.candidate)
         if self.evidence:
             evidence(self.evidence)
-        if self.reason_code is not None:
+        if self.reason_code:
             text(self.reason_code)
         if self.created_at:
             text(self.created_at)
-        if not self.content_digest:
-            obs_digest = self.observation.after_fingerprint if self.observation else ""
-            cand_digest = self.candidate.bytes_digest if self.candidate else ""
-            parts = (
-                self.operation_id,
-                self.subject,
-                self.deployment_id,
-                self.target.identity.document_id,
-                self.run.run_id,
-                str(self.revision),
-                self.outcome,
-                obs_digest,
-                cand_digest,
-                str(self.reason_code),
-                self.created_at,
-            )
-            object.__setattr__(
-                self, "content_digest", sha256(":".join(parts).encode("utf-8")).hexdigest()
-            )
-        else:
-            digest(self.content_digest)
+        if self.principal_id is not None:
+            text(self.principal_id)
+        _compute_digest(
+            self,
+            self.operation_id,
+            self.subject,
+            self.deployment_id,
+            self.target.identity.document_id,
+            self.run.run_id,
+            self.revision,
+            self.outcome,
+            obs_d,
+            cand_d,
+            self.reason_code,
+            self.created_at,
+            *(() if self.principal_id is None else (self.principal_id,)),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,33 +390,42 @@ class CurrentObservationPointer:
     content_digest: str = ""
 
     def __post_init__(self) -> None:
-        require_immutable(self)
-        text(self.document_id)
-        text(self.operation_id)
-        matched(self.target, self.run)
+        _fact_base_check(
+            self,
+            self.target,
+            self.run,
+            self.revision,
+            self.document_id,
+            self.operation_id,
+        )
         if self.target.identity.document_id != self.document_id:
             raise ValueError("Target document_id mismatch")
-        count(self.revision, 2**63 - 1)
         if self.outcome not in ("complete", "partial", "ambiguous", "failed"):
             raise ValueError("Invalid pointer outcome")
         digest(self.fact_digest)
         if self.updated_at:
             text(self.updated_at)
-        if not self.content_digest:
-            parts = (
-                self.document_id,
-                self.operation_id,
-                self.run.run_id,
-                str(self.revision),
-                self.outcome,
-                self.fact_digest,
-                self.updated_at,
-            )
-            object.__setattr__(
-                self, "content_digest", sha256(":".join(parts).encode("utf-8")).hexdigest()
-            )
-        else:
-            digest(self.content_digest)
+        _compute_digest(
+            self,
+            self.document_id,
+            self.operation_id,
+            self.run.run_id,
+            self.revision,
+            self.outcome,
+            self.fact_digest,
+            self.updated_at,
+        )
+
+
+_RECOVERY_STATUSES = (
+    "clean",
+    "orphan_intent",
+    "ambiguous",
+    "partial",
+    "index_stale",
+    "missing",
+    "failed",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -401,15 +442,5 @@ class TargetRecovery:
     def __post_init__(self) -> None:
         require_immutable(self)
         text(self.document_id)
-        if self.status not in (
-            "clean",
-            "orphan_intent",
-            "ambiguous",
-            "partial",
-            "index_stale",
-            "missing",
-            "failed",
-        ):
-            raise ValueError("Invalid recovery status")
-        if type(self.recovery_required) is not bool:
-            raise ValueError("Expected bool for recovery_required")
+        if self.status not in _RECOVERY_STATUSES or type(self.recovery_required) is not bool:
+            raise ValueError("Invalid recovery parameters")

@@ -71,6 +71,19 @@ def _expected_cell_text(address: str, value: str | int | None) -> str:
     return clipboard_encoding(raw, merged=address == "A3")
 
 
+def _plan_mismatch(plan: MappingPlan, vals: dict[str, str]) -> str | None:
+    """First owned cell whose observed text is not the exact pinned plan value, if any."""
+    return next(
+        (
+            c.address
+            for c in plan.cells
+            if vals.get(c.address)
+            not in (_expected_cell_text(c.address, c.value), str(c.value or ""))
+        ),
+        None,
+    )
+
+
 async def _verify_identity(
     page: Page,
     plan: MappingPlan,
@@ -118,6 +131,7 @@ def _build_observation(
     after_fp: str,
     outside_fp: str,
     op_name: str = "gridcraft.observe",
+    mismatch: str | None = None,
 ) -> TargetObservation:
     source_scope = plan.quality.findings[0].scope
     scope = CheckScope(
@@ -150,15 +164,44 @@ def _build_observation(
         CheckObservation(
             CheckId.TARGET_CONSISTENCY,
             scope,
-            CheckStatus.PASSED,
+            CheckStatus.PASSED if mismatch is None else CheckStatus.FAILED,
             (ev_ref,),
             CheckOrigin.CRAFTREPORT,
-            "target_consistency_verified",
+            "target_consistency_verified" if mismatch is None else "target_consistency_mismatch",
         ),
     )
     return TargetObservation(
         target, run, revision, before_fp, after_fp, outside_fp, findings, (ev_ref,)
     )
+
+
+def _saved_candidate(
+    target: BrowserTarget,
+    run: RunPins,
+    data: bytes,
+    purpose: Literal["inspection", "export"],
+    name: str,
+) -> tuple[SavedCandidate, bytes]:
+    digest = sha256(data).hexdigest()
+    ev_ref = EvidenceRef(
+        identity=f"evidence-{name}",
+        scope="app-save",
+        operation_id=name,
+        operation=OperationKey("gridcraft.save", "1"),
+        resource_versions=(
+            ExpectedVersion(ResourceRef("app_document", target.identity.document_id), "1"),
+        ),
+        content_digest=digest,
+    )
+    candidate = SavedCandidate(
+        target=target,
+        run=run,
+        purpose=purpose,
+        bytes_digest=digest,
+        size=len(data),
+        capture_fact=ev_ref,
+    )
+    return candidate, data
 
 
 async def bootstrap_page(page: Page, data: bytes, origin: str) -> None:
@@ -172,15 +215,40 @@ async def bootstrap_page(page: Page, data: bytes, origin: str) -> None:
     await asyncio.sleep(2.0)
 
 
+class _ReentrantLock:
+    def __init__(self) -> None:
+        self._lock = asyncio.Lock()
+        self._owner: object | None = None
+        self._depth = 0
+
+    async def __aenter__(self) -> None:
+        task = asyncio.current_task()
+        if task is not None and self._owner is task:
+            self._depth += 1
+            return
+        await self._lock.acquire()
+        self._owner = task
+        self._depth = 1
+
+    async def __aexit__(self, *_: object) -> None:
+        self._depth -= 1
+        if self._depth == 0:
+            self._owner = None
+            self._lock.release()
+
+
 class BrowserDriver:
     """Driver managing isolated browser lifecycle, bootstrap, observation, mutation and save."""
 
     def __init__(self, settings: AppSettings) -> None:
         self._settings = settings
-        self._lanes: dict[str, asyncio.Lock] = {}
+        self._lanes: dict[str, _ReentrantLock] = {}
 
-    def _lane(self, document_id: str) -> asyncio.Lock:
-        return self._lanes.setdefault(document_id, asyncio.Lock())
+    def _lane(self, document_id: str) -> _ReentrantLock:
+        return self._lanes.setdefault(document_id, _ReentrantLock())
+
+    def hold_lane(self, document_id: str) -> _ReentrantLock:
+        return self._lane(document_id)
 
     async def open_report(
         self,
@@ -243,9 +311,13 @@ class BrowserDriver:
             read_res = await _read_cells(page, plan.cells, "observe")
             if isinstance(read_res, AppIssue):
                 return read_res
-            _, fp = read_res
+            vals, fp = read_res
 
-        return _build_observation(target, run, plan, revision, fp, fp, outside_fp)
+        # Compared with the exact pinned plan exactly as apply and reopen compare it.
+        mismatch = _plan_mismatch(plan, vals)
+        return _build_observation(
+            target, run, plan, revision, fp, fp, outside_fp, mismatch=mismatch
+        )
 
     async def _dispatch_and_verify(
         self, page: Page, plan: MappingPlan, current_vals: dict[str, str], marker: str, run_id: str
@@ -269,10 +341,8 @@ class BrowserDriver:
         if isinstance(post, AppIssue):
             return post
         vals, after_fp = post
-        for cell in plan.cells:
-            expected = _expected_cell_text(cell.address, cell.value)
-            if vals[cell.address] not in (expected, str(cell.value or "")):
-                return AppIssue("conflict", ("cells", cell.address), stage="mutate", effect=eff)
+        if (bad := _plan_mismatch(plan, vals)) is not None:
+            return AppIssue("conflict", ("cells", bad), stage="mutate", effect=eff)
         return after_fp, outside_fp
 
     async def apply(
@@ -380,26 +450,7 @@ class BrowserDriver:
                 stream.flush()
                 os.fsync(stream.fileno())
 
-        digest = sha256(data).hexdigest()
-        ev_ref = EvidenceRef(
-            identity=f"evidence-save-{name}",
-            scope="app-save",
-            operation_id=f"save-{name}",
-            operation=OperationKey("gridcraft.save", "1"),
-            resource_versions=(
-                ExpectedVersion(ResourceRef("app_document", target.identity.document_id), "1"),
-            ),
-            content_digest=digest,
-        )
-        candidate = SavedCandidate(
-            target=target,
-            run=run,
-            purpose="inspection",
-            bytes_digest=digest,
-            size=len(data),
-            capture_fact=ev_ref,
-        )
-        return candidate, data
+        return _saved_candidate(target, run, data, "inspection", f"save-{name}")
 
     async def capture_export_save(
         self,
@@ -427,26 +478,7 @@ class BrowserDriver:
                 return res
             data = res
 
-        digest = sha256(data).hexdigest()
-        ev_ref = EvidenceRef(
-            identity=f"evidence-export-{name}",
-            scope="app-save",
-            operation_id=f"export-{name}",
-            operation=OperationKey("gridcraft.save", "1"),
-            resource_versions=(
-                ExpectedVersion(ResourceRef("app_document", target.identity.document_id), "1"),
-            ),
-            content_digest=digest,
-        )
-        candidate = SavedCandidate(
-            target=target,
-            run=run,
-            purpose="export",
-            bytes_digest=digest,
-            size=len(data),
-            capture_fact=ev_ref,
-        )
-        return candidate, data
+        return _saved_candidate(target, run, data, "export", f"export-{name}")
 
     async def reopen(
         self,
@@ -465,8 +497,6 @@ class BrowserDriver:
         if isinstance(read_res, AppIssue):
             return read_res
         vals, after_fp = read_res
-        for cell in plan.cells:
-            expected = _expected_cell_text(cell.address, cell.value)
-            if vals.get(cell.address) not in (expected, str(cell.value or "")):
-                return AppIssue("conflict", ("cells", cell.address), stage="reopen")
+        if (bad := _plan_mismatch(plan, vals)) is not None:
+            return AppIssue("conflict", ("cells", bad), stage="reopen")
         return after_fp, outside_fp

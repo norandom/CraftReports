@@ -166,11 +166,15 @@ def test_inspect_workbook_bytes_rejects_mismatched_marker_or_sentinel() -> None:
     data = valid_fixture_bytes("marker-A", "run-1")
 
     # Mismatched marker
-    with pytest.raises(ValueError, match="Marker mismatch"):
+    with pytest.raises(
+        ValueError, match="Marker/run mismatch: marker-A/run-1 != marker-WRONG/run-1"
+    ):
         inspect_workbook_bytes(data, "marker-WRONG", "run-1")
 
     # Mismatched run
-    with pytest.raises(ValueError, match="Run mismatch"):
+    with pytest.raises(
+        ValueError, match="Marker/run mismatch: marker-A/run-1 != marker-A/run-WRONG"
+    ):
         inspect_workbook_bytes(data, "marker-A", "run-WRONG")
 
 
@@ -238,6 +242,55 @@ class FakePage:
 
     async def focus(self) -> None:
         self._last_clipboard = self.cells.get(self._current_address, "")
+
+
+class DeferredSelectAllPage:
+    """Released v0.7.0 formula bar: Ctrl+A is applied on the next animation frame and text
+    inserted before then is dropped (real-page evidence, task 12 journey run 997eb54a and
+    diagnostics 39e4c5b7 under artifacts/gridcraft/task-12/browser-export)."""
+
+    def __init__(self, cells: dict[str, str]) -> None:
+        self.cells = cells
+        self.mouse = self
+        self.keyboard = self
+        self._click: tuple[int, int] = (0, 0)
+        self._address = "A1"
+        self._editor = ""
+        self._select_pending = False
+        self._selected = False
+
+    async def click(self, x: int, y: int) -> None:
+        self._click = (x, y)
+        if (x, y) == (300, 179):
+            self._editor, self._selected = self.cells.get(self._address, ""), False
+
+    async def press(self, chord: str) -> None:
+        if chord == "Control+a" and self._click == (300, 179):
+            self._select_pending = True
+        elif chord == "Enter" and self._click == (300, 179):
+            self.cells[self._address] = self._editor.removeprefix("'")
+
+    async def evaluate(self, script: str, *args: Any) -> Any:
+        if "requestAnimationFrame" in script and self._select_pending:
+            self._select_pending, self._selected = False, True
+        return None
+
+    async def insert_text(self, text: str) -> None:
+        if self._click == (60, 179):
+            self._address = text
+        elif not self._select_pending:
+            self._editor = text if self._selected else self._editor + text
+            self._selected = False
+
+
+@pytest.mark.anyio
+async def test_type_cell_waits_for_formula_bar_select_all_before_inserting() -> None:
+    from craftreport_gridcraft.interactions import type_cell
+
+    page = DeferredSelectAllPage({"C8": "plain", "B8": "30.00"})
+    await type_cell(cast(Any, page), "C8", "plainX")
+    await type_cell(cast(Any, page), "B8", 31)
+    assert page.cells == {"C8": "plainX", "B8": "31"}
 
 
 def test_receiver_script_contains_required_events() -> None:

@@ -1,7 +1,7 @@
 """Strict app issue boundary; upstream prepared/policy codecs stay authoritative."""
 
 import json
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from importlib.resources import files
 from typing import Literal, cast
 
@@ -28,6 +28,7 @@ from craftreport.policies.values import QualityEvaluation
 from craftreport.reporting.prepared import PreparedReport
 from craftreport.runtime.values import BindingSpec, RunPins
 from craftreport_gridcraft.app_values import (
+    AppPublicationFact,
     AppSettings,
     ArtifactRef,
     BrowserTarget,
@@ -44,6 +45,7 @@ from craftreport_gridcraft.values import (
     AppObservationFact,
     CurrentObservationPointer,
     DiscoverRequest,
+    ExportRequest,
     OpenReportRequest,
     OwnedLayout,
     TargetRecovery,
@@ -258,13 +260,37 @@ def _observation_fact_object(value: AppObservationFact) -> JsonObject:
     }
 
 
-def observation_fact_codec() -> PydanticCodec[AppObservationFact, ObservationFactWire]:
-    return PydanticCodec(
-        ObservationFactWire,
-        _observation_fact,
-        _observation_fact_object,
-        json_mode=True,
-        limits=_LIMITS,
+@dataclass(frozen=True, slots=True)
+class ObservationFactCodec:
+    """Strict fact codec; a fact without an owning principal encodes without that key.
+
+    Facts stored before ``principal_id`` existed therefore still read back byte-identically
+    (and decode with ``principal_id=None``); a stored explicit null is non-canonical.
+    """
+
+    inner: PydanticCodec[AppObservationFact, ObservationFactWire]
+
+    def decode(self, value: JsonObject) -> AppObservationFact:
+        return self.inner.decode(value)
+
+    def encode(self, value: AppObservationFact) -> JsonObject:
+        out = self.inner.encode(value)
+        absent = value.principal_id is None
+        return freeze_object({k: v for k, v in out.items() if k != "principal_id" or not absent})
+
+    def schema(self) -> JsonObject:
+        return self.inner.schema()
+
+
+def observation_fact_codec() -> ObservationFactCodec:
+    return ObservationFactCodec(
+        PydanticCodec(
+            ObservationFactWire,
+            _observation_fact,
+            _observation_fact_object,
+            json_mode=True,
+            limits=_LIMITS,
+        )
     )
 
 
@@ -317,6 +343,10 @@ class ApplyWire(model_shape(ApplyRequest, {"run": RunWire})):
 
 
 class VerifyWire(model_shape(VerifyRequest, {"run": RunWire})):
+    pass
+
+
+class ExportWire(model_shape(ExportRequest, {"run": RunWire})):
     pass
 
 
@@ -378,6 +408,23 @@ def apply_codec() -> PydanticCodec[ApplyRequest, ApplyWire]:
 
 def verify_codec() -> PydanticCodec[VerifyRequest, VerifyWire]:
     return _versioned_run_codec(VerifyWire, VerifyRequest)
+
+
+def export_request_codec() -> PydanticCodec[ExportRequest, ExportWire]:
+    return PydanticCodec(
+        ExportWire,
+        lambda v: construct(ExportRequest, v, {"run": _run(v)}),
+        lambda v: {
+            "run": BindingResultCodec().encode(v.run),
+            "expected_version": v.expected_version,
+            "destination_id": v.destination_id,
+            "overwrite": v.overwrite,
+            "expected_digest": v.expected_digest,
+            "requested_designation": v.requested_designation,
+        },
+        json_mode=True,
+        limits=_LIMITS,
+    )
 
 
 def inspect_request_codec() -> PydanticCodec[AppInspectRequest, InspectWire]:
@@ -456,4 +503,21 @@ def prepare_payload(binding: BindingSpec, snapshot: SnapshotRef) -> JsonObject:
             "binding": cast(JsonObject, asdict(binding)),
             "snapshot": cast(JsonObject, asdict(snapshot)),
         }
+    )
+
+
+class PublicationWire(model_shape(AppPublicationFact, {"run": RunWire})):
+    pass
+
+
+def publication_codec() -> PydanticCodec[AppPublicationFact, PublicationWire]:
+    return PydanticCodec(
+        PublicationWire,
+        lambda v: construct(AppPublicationFact, v, {"run": _run(v)}),
+        lambda v: {
+            **cast(JsonObject, TypeAdapter(AppPublicationFact).dump_python(v, mode="json")),
+            "run": BindingResultCodec().encode(v.run),
+        },
+        json_mode=True,
+        limits=_LIMITS,
     )

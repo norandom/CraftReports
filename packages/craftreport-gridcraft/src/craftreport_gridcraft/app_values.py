@@ -5,7 +5,13 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Literal
 from urllib.parse import urlsplit
 
-from craftreport.contracts.outcomes import EvidenceRef
+from craftreport.contracts.identity import (
+    ExpectedVersion,
+    OperationKey,
+    ResourceRef,
+    check_preconditions,
+)
+from craftreport.contracts.outcomes import EffectDisposition, EvidenceRef, StageResult, StageState
 from craftreport.contracts.pins import VersionPin
 from craftreport.contracts.values import require_immutable
 from craftreport.policies.values import CheckId, CheckObservation
@@ -17,8 +23,18 @@ def text(value: str) -> None:
         raise ValueError("Expected bounded nonempty identity")
 
 
+def texts(*values: str) -> None:
+    for v in values:
+        text(v)
+
+
 def digest(value: str) -> None:
     VersionPin("digest", "1", value)
+
+
+def digests(*values: str) -> None:
+    for v in values:
+        digest(v)
 
 
 def count(value: int, maximum: int) -> None:
@@ -69,14 +85,13 @@ class AppSettings:
     def __post_init__(self) -> None:
         require_immutable(self)
         origin(self.origin)
-        for value in (
+        texts(
             self.deployment_id,
             self.context_id,
             self.principal_id,
             self.artifact_root,
             *self.destination_ids,
-        ):
-            text(value)
+        )
         if not (
             PurePosixPath(self.artifact_root).is_absolute()
             or PureWindowsPath(self.artifact_root).is_absolute()
@@ -90,8 +105,7 @@ class AppSettings:
             raise ValueError("Explicit unique destination allowlist required")
         if type(self.owns_context) is not bool or type(self.profile_pin) is not VersionPin:
             raise ValueError("Invalid context ownership/profile")
-        for value in (self.archive_digest, self.javascript_digest, self.wasm_digest):
-            digest(value)
+        digests(self.archive_digest, self.javascript_digest, self.wasm_digest)
         for value, maximum in (
             (self.action_seconds, 60),
             (self.operation_seconds, 180),
@@ -128,12 +142,10 @@ class BrowserTarget:
             or type(self.profile_pin) is not VersionPin
         ):
             raise ValueError("Exact browser target/profile required")
-        for value in (self.deployment_id, self.context_id, self.page_id, self.document_marker):
-            text(value)
+        texts(self.deployment_id, self.context_id, self.page_id, self.document_marker)
         origin(self.origin)
         count(self.navigation_generation, 2**63 - 1)
-        for value in (self.archive_digest, self.javascript_digest, self.wasm_digest):
-            digest(value)
+        digests(self.archive_digest, self.javascript_digest, self.wasm_digest)
 
 
 def evidence(values: tuple[EvidenceRef, ...]) -> None:
@@ -156,8 +168,7 @@ class TargetObservation:
         require_immutable(self)
         matched(self.target, self.run)
         count(self.revision, 2**63 - 1)
-        for value in (self.before_fingerprint, self.after_fingerprint, self.outside_fingerprint):
-            digest(value)
+        digests(self.before_fingerprint, self.after_fingerprint, self.outside_fingerprint)
         evidence(self.evidence)
         if not self.findings or any(
             type(f) is not CheckObservation
@@ -214,8 +225,7 @@ class StagedArtifact:
 
     def __post_init__(self) -> None:
         require_immutable(self)
-        text(self.staged_id)
-        text(self.staging_path)
+        texts(self.staged_id, self.staging_path)
         digest(self.bytes_digest)
         count(self.size, 4194304)
         if type(self.candidate) is not SavedCandidate or self.candidate.purpose != "export":
@@ -235,8 +245,86 @@ class ArtifactRef:
 
     def __post_init__(self) -> None:
         require_immutable(self)
-        for value in (self.artifact_id, self.destination_id):
-            text(value)
+        texts(self.artifact_id, self.destination_id)
         if type(self.candidate) is not SavedCandidate or self.candidate.purpose != "export":
             raise ValueError("Only exported candidates can identify published artifacts")
         evidence(self.evidence)
+
+
+@dataclass(frozen=True, slots=True)
+class AppPublicationFact:
+    operation_id: str
+    operation: OperationKey
+    subject: str
+    deployment_id: str
+    artifact_id: str
+    destination_id: str
+    staged_id: str
+    target: BrowserTarget
+    run: RunPins
+    bytes_digest: str
+    size: int
+    preconditions: tuple[ExpectedVersion, ...]
+    observed_versions: tuple[ExpectedVersion, ...]
+    stages: tuple[StageResult, ...]
+    effect: EffectDisposition
+
+    def __post_init__(self) -> None:
+        require_immutable(self)
+        matched(self.target, self.run)
+        texts(self.operation_id, self.subject, self.deployment_id)
+        for value in (self.artifact_id, self.destination_id, self.staged_id):
+            text(value)
+            if "/" in value or "\\" in value or value in (".", ".."):
+                raise ValueError("Opaque artifact identity required")
+        digest(self.bytes_digest)
+        count(self.size, 4194304)
+        if self.deployment_id != self.target.deployment_id:
+            raise ValueError("Publication deployment differs from target")
+        if type(self.operation) is not OperationKey or type(self.effect) is not EffectDisposition:
+            raise ValueError("Typed operation and actual disposition required")
+        check_preconditions(self.preconditions)
+        check_preconditions(self.observed_versions)
+        before = {p.resource for p in self.preconditions}
+        after = {p.resource for p in self.observed_versions}
+        if not before or before != after:
+            raise ValueError("Complete original and observed resource sets required")
+        if not self.stages or any(type(s) is not StageResult for s in self.stages):
+            raise ValueError("Actual stage outcomes required")
+        _publication_scope(self)
+
+    @property
+    def dependencies(self) -> tuple[EvidenceRef, ...]:
+        return tuple(ref for stage in self.stages for ref in stage.evidence)
+
+
+def _publication_scope(fact: AppPublicationFact) -> None:
+    versions = {pin.resource: pin.version for pin in fact.observed_versions}
+    artifact = ResourceRef("gridcraft_artifact", fact.destination_id)
+    destination = ResourceRef("gridcraft_destination", fact.destination_id)
+    document = ResourceRef("gridcraft_document", fact.target.identity.document_id)
+    if not {artifact, destination, document} <= versions.keys():
+        raise ValueError("Exact document, artifact slot and destination pins required")
+    if fact.operation != OperationKey("gridcraft.export", "1"):
+        raise ValueError("Actual export operation key required")
+    stages = {stage.stage: stage.state for stage in fact.stages}
+    if len(stages) != len(fact.stages):
+        raise ValueError("Duplicate publication stages")
+    if fact.effect is EffectDisposition.APPLIED:
+        required = {
+            "prepared",
+            "capture",
+            "stage",
+            "inspect",
+            "reopen",
+            "quality_evaluated",
+            "publish",
+        }
+        if not required <= stages.keys() or any(
+            s is not StageState.PASSED for s in stages.values()
+        ):
+            raise ValueError("Applied publication requires passed stages")
+        if not next(stage for stage in fact.stages if stage.stage == "prepared").evidence:
+            raise ValueError("Prepared publication dependency required")
+        if versions[artifact] != fact.artifact_id or versions[destination] != fact.bytes_digest:
+            raise ValueError("Applied publication versions differ from observed bytes/identity")

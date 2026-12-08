@@ -252,9 +252,10 @@ def test_candidate_real_save_and_reopen(
     config = RunConfig(
         deployment=OwnedDeployment(mode="owned-wsl"),
         headed=False,
-        output_root=host.ROOT / "artifacts/gridcraft/task-4/profile-browser",
+        output_root=host.EVIDENCE_12_1 / "test_profile_browser",
         trusted_release_sha256=host.ARCHIVE,
         trust_source="approved v0.7.0 Design",
+        release_tag=host.RELEASE_TAG,
     )
     config.run_directory.mkdir(parents=True)
     (config.run_directory / "probe-source.py.txt").write_bytes(Path(__file__).read_bytes())

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import cast
 from uuid import uuid4
 
+import httpx
 import pytest
 from playwright.async_api import ConsoleMessage, Page
 
@@ -35,6 +36,11 @@ from scripts.browser_verification.process import CommandScope, execute, scope
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOY = ROOT / "deploy/gridcraft-report"
 ARCHIVE = "ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27"
+# Task 12.1 (owner decision 2026-11-30): the approved bundle is selected by explicit official tag;
+# tag and ARCHIVE are one pin and upstream "latest" never selects it.
+RELEASE_TAG = "v0.7.0"
+RELEASE_ASSET = "gridcraft-web-0.7.0.zip"
+EVIDENCE_12_1 = ROOT / "artifacts/gridcraft/task-12/item-12.1"
 EXPECTED = {
     ".js": "cd4d0aa76dfb703870a6b5dbf63c88217221ebb7aac5c491f51c0e1b2d8fcbd9",
     ".wasm": "d1f2cfa583aea14443f0f68ee55403c18296cae237d1cfa7a2fdc3d886d4eb74",
@@ -311,17 +317,51 @@ def source_report() -> dict[str, object]:
     }
 
 
+def upstream_latest_tag() -> str:
+    """Recorded only: the tag upstream currently calls latest, which never selects the bundle."""
+    try:
+        with httpx.Client() as client:
+            data = release.fetch(client, release.LATEST, 1024 * 1024, time.monotonic() + 30)
+        return str(json.loads(data)["tag_name"])
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        return f"unavailable: {type(error).__name__}"
+
+
 def resolved_bundle(config: RunConfig) -> release.BundleIdentity:
     identity = release.resolve_release(config)
     assert isinstance(identity, Succeeded), identity
-    assert identity.payload.sha256 == ARCHIVE
-    acquired = release.acquire(identity.payload, ROOT / "artifacts/browser-verification/cache")
+    pinned = identity.payload
+    assert pinned.sha256 == ARCHIVE
+    assert config.release_tag == RELEASE_TAG
+    assert pinned.source == release.TAGS + RELEASE_TAG
+    assert (pinned.version, pinned.asset_name) == ("0.7.0", RELEASE_ASSET)
+    assert pinned.asset_url == release.PUBLIC + f"download/{RELEASE_TAG}/{RELEASE_ASSET}"
+    acquired = release.acquire(pinned, ROOT / "artifacts/browser-verification/cache")
     assert isinstance(acquired, Succeeded), acquired
     bundle = acquired.payload
     for asset in bundle.files:
         if Path(asset.path).suffix in EXPECTED:
             assert asset.sha256 == EXPECTED[Path(asset.path).suffix]
     write_json(config.run_directory / "bundle.json", bundle.model_dump(mode="json"))
+    write_json(
+        config.run_directory / "release-pin.json",
+        {
+            "configured_tag": config.release_tag,
+            "resolved_source": pinned.source,
+            "release_url": pinned.release_url,
+            "version": pinned.version,
+            "asset": {
+                "id": pinned.asset_id,
+                "name": pinned.asset_name,
+                "url": pinned.asset_url,
+                "size": pinned.size,
+            },
+            "archive_sha256": pinned.sha256,
+            "archive_file_sha256": hashlib.sha256(bundle.archive.read_bytes()).hexdigest(),
+            "trust_source": pinned.trust_source,
+            "upstream_latest_tag_at_run": upstream_latest_tag(),
+        },
+    )
     return bundle
 
 
@@ -400,9 +440,10 @@ def test_released_same_origin_bridge_prerequisites(monkeypatch: pytest.MonkeyPat
     config = RunConfig(
         deployment=OwnedDeployment(mode="owned-wsl"),
         headed=False,
-        output_root=ROOT / "artifacts/gridcraft/task-2",
+        output_root=EVIDENCE_12_1 / "test_browser",
         trusted_release_sha256=ARCHIVE,
         trust_source="approved v0.7.0 Design",
+        release_tag=RELEASE_TAG,
     )
     config.run_directory.mkdir(parents=True)
     asyncio.run(readiness(config, monkeypatch))

@@ -89,7 +89,8 @@ async def type_cell(page: Page, address: str, value: str | int) -> None:
     await frame(page)
 
     await click(page, 300, 179)
-    await page.keyboard.press("Control+a")
+    # The released app applies select-all on the next frame and drops text inserted before it.
+    await key(page, "Control+a")
     text = "'" + value if type(value) is str else str(value)
     await page.keyboard.insert_text(text)
     await frame(page)

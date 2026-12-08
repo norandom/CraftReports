@@ -319,7 +319,11 @@ def test_discover_operation(
     assert op_map["gridcraft.apply"] == "supported"
     assert op_map["gridcraft.verify"] == "supported"
     assert op_map["gridcraft.inspect"] == "supported"
-    assert op_map["gridcraft.export"] == "unavailable"
+    # Task 12.4 interim: untested with its reason until the released-browser journey passes.
+    assert op_map["gridcraft.export"] == "untested"
+    reasons = cast(dict[str, str], discovered["operation_reasons"])
+    assert set(reasons) == {"gridcraft.export"}
+    assert "released-browser" in reasons["gridcraft.export"]
 
 
 def test_inspect_recovery_status(
@@ -544,6 +548,7 @@ def test_gridcraft_factory_and_descriptors(
         "gridcraft.apply",
         "gridcraft.verify",
         "gridcraft.inspect",
+        "gridcraft.export",
     }
 
     # Verify diagnostic policy

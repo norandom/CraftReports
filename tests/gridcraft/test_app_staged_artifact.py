@@ -86,9 +86,15 @@ def _make_valid_workbook_bytes(marker: str, run_id: str) -> bytes:
 
 
 class VerifierFakePage:
-    def __init__(self, cells: dict[str, str], lane: dict[str, object] | None = None) -> None:
-        self.cells = cells
+    def __init__(
+        self,
+        cells: dict[str, str],
+        lane: dict[str, object] | None = None,
+        plan: MappingPlan | None = None,
+    ) -> None:
+        self.cells = dict(cells)
         self.lane = lane or {"armed": False, "count": 1, "failed": False, "candidate": None}
+        self.plan = plan
         self.context = self
         self.mouse = self
         self.keyboard = self
@@ -100,7 +106,49 @@ class VerifierFakePage:
     async def grant_permissions(self, perms: list[str], origin: str) -> None:
         pass
 
+    def _load_open_bytes(self, raw: bytes) -> None:
+        import openpyxl  # pyright: ignore[reportMissingTypeStubs]
+
+        wb = cast(Any, openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=False))
+        try:
+            sh = wb["Report"]
+            for addr in list(self.cells):
+                val = getattr(sh[addr], "value", None)
+                self.cells[addr] = "" if val is None else str(val)
+        finally:
+            wb.close()
+
+    def _sync_candidate(self) -> None:
+        cand = self.lane.get("candidate")
+        if self.plan is None or not isinstance(cand, dict):
+            return
+        import xlsxwriter  # pyright: ignore[reportMissingTypeStubs]
+        from craftreport_gridcraft.workbook import (
+            _write,  # pyright: ignore[reportPrivateUsage]
+        )
+
+        cells = tuple(
+            Cell(
+                c.address,
+                self.cells[c.address]
+                if isinstance(c.value, str) and c.address in self.cells
+                else c.value,
+                c.role,
+            )
+            for c in self.plan.cells
+        )
+        updated = MappingPlan(self.plan.prepared, self.plan.quality, self.plan.layout, cells)
+        buf = io.BytesIO()
+        with xlsxwriter.Workbook(
+            buf, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False}
+        ) as book:
+            _write(book, updated)
+        cast(dict[str, object], cand)["bytes"] = list(buf.getvalue())
+
     async def evaluate(self, script: str, *args: Any) -> Any:
+        if "gridcraft:open" in script and args and isinstance(args[0], list):
+            self._load_open_bytes(bytes(cast(list[int], args[0])))
+            return None
         if "window.saveLane.candidate.bytes" in script:
             candidate = self.lane.get("candidate")
             if isinstance(candidate, dict):
@@ -126,6 +174,12 @@ class VerifierFakePage:
         if self._last_click == (60, 179):
             self._current_address = text
             self._last_clipboard = text
+        elif self._last_click == (300, 179):
+            clean = text[1:] if text.startswith("'") else text
+            if clean.isdigit():
+                clean = f"{clean}.00"
+            self.cells[self._current_address] = clean
+            self._sync_candidate()
 
     def locator(self, selector: str) -> VerifierFakePage:
         return self

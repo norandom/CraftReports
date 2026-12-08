@@ -7,8 +7,10 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
+from craftreport_gridcraft.app_values import AppSettings
 from craftreport_gridcraft.facts import AppFacts
 from craftreport_gridcraft.providers import (
     AppEvidenceReader,
@@ -47,6 +49,8 @@ from craftreport.contracts.outcomes import (
     StageState,
 )
 from craftreport.contracts.values import JsonObject
+from craftreport.policies.values import QualityEvaluation
+from craftreport.reporting.prepared import PreparedReport
 from craftreport.runtime.values import RunPins
 
 
@@ -114,6 +118,21 @@ class DummyUpstreamEffects:
 @pytest.fixture
 def facts(tmp_path: Path) -> AppFacts:
     return AppFacts(tmp_path / "app_root")
+
+
+def _settings(target: BrowserTarget, tmp_path: Path) -> AppSettings:
+    return AppSettings(
+        target.origin,
+        target.deployment_id,
+        target.context_id,
+        "principal-1",
+        str(tmp_path / "output"),
+        ("dest-1",),
+        target.archive_digest,
+        target.javascript_digest,
+        target.wasm_digest,
+        target.profile_pin,
+    )
 
 
 @pytest.fixture
@@ -284,16 +303,30 @@ async def test_execution_guard_acquire_and_assert_current(
 
 @pytest.mark.anyio
 async def test_evidence_reader_routing_and_order_preservation(
+    tmp_path: Path,
     facts: AppFacts,
     recorded_document: tuple[str, AppObservationFact, CurrentObservationPointer],
+    browser_target: BrowserTarget,
+    run: RunPins,
+    prepared: PreparedReport,
+    quality: QualityEvaluation,
 ) -> None:
+    from test_publication_providers import genuine_observation
+
     doc_id, obs, _ = recorded_document
+    settings = _settings(browser_target, tmp_path)
     upstream_evidence = DummyUpstreamEvidence()
     upstream_reader = DummyUpstreamResources({})
-    resources = AppResourceReader(upstream_reader, facts)
+    resources = AppResourceReader(upstream_reader, facts, settings)
     reader = AppEvidenceReader(upstream_evidence, facts, resources)
+    # Retained through the production success path for this reader's principal.
+    _, app_ref_valid = await genuine_observation(
+        facts, settings, browser_target, run, prepared, quality
+    )
 
-    app_ref_valid = EvidenceRef(
+    # Built only from a known operation ID and fact digest: not a reference the app
+    # retained (task 12.3), although this reader binds principal and deployment.
+    app_ref_fabricated = EvidenceRef(
         identity="ev-valid",
         scope="gridcraft",
         operation_id=obs.operation_id,
@@ -301,14 +334,7 @@ async def test_evidence_reader_routing_and_order_preservation(
         resource_versions=(ExpectedVersion(ResourceRef("gridcraft_document", doc_id), "1"),),
         content_digest=obs.content_digest,
     )
-    app_ref_mismatch_digest = EvidenceRef(
-        identity="ev-bad-digest",
-        scope="gridcraft",
-        operation_id=obs.operation_id,
-        operation=OperationKey("gridcraft.apply", "1"),
-        resource_versions=(),
-        content_digest="0" * 64,
-    )
+    app_ref_mismatch_digest = replace(app_ref_valid, content_digest="0" * 64)
     app_ref_missing = EvidenceRef(
         identity="ev-missing",
         scope="gridcraft",
@@ -327,26 +353,33 @@ async def test_evidence_reader_routing_and_order_preservation(
     )
 
     # Inspect interleaved refs
-    refs = (app_ref_valid, up_ref, app_ref_mismatch_digest, app_ref_missing)
+    refs = (
+        app_ref_valid,
+        app_ref_fabricated,
+        up_ref,
+        app_ref_mismatch_digest,
+        app_ref_missing,
+    )
     statuses = await reader.inspect(refs)
 
-    assert len(statuses) == 4
-    # Exact order preserved:
-    assert statuses[0].reference == app_ref_valid
+    assert len(statuses) == 5
+    # Exact order preserved; only the upstream reference is delegated:
+    assert upstream_evidence.inspected == [(up_ref,)]
+    assert [s.reference for s in statuses] == list(refs)
     assert statuses[0].availability is Availability.AVAILABLE
     assert statuses[0].verification is StageState.PASSED
 
-    assert statuses[1].reference == up_ref
-    assert statuses[1].availability is Availability.AVAILABLE
-    assert statuses[1].verification is StageState.PASSED
+    assert statuses[1].availability is Availability.UNAVAILABLE
+    assert statuses[1].verification is StageState.PENDING
 
-    assert statuses[2].reference == app_ref_mismatch_digest
     assert statuses[2].availability is Availability.AVAILABLE
-    assert statuses[2].verification is StageState.FAILED
+    assert statuses[2].verification is StageState.PASSED
 
-    assert statuses[3].reference == app_ref_missing
-    assert statuses[3].availability is Availability.MISSING
-    assert statuses[3].verification is StageState.PENDING
+    assert statuses[3].availability is Availability.AVAILABLE
+    assert statuses[3].verification is StageState.FAILED
+
+    assert statuses[4].availability is Availability.MISSING
+    assert statuses[4].verification is StageState.PENDING
 
 
 @pytest.mark.anyio
@@ -375,22 +408,35 @@ async def test_resource_effects_fails_closed_on_generic_app_changes(
 
 
 def test_compose_app_providers(
-    facts: AppFacts,
+    tmp_path: Path, facts: AppFacts, browser_target: BrowserTarget
 ) -> None:
     up_reader = DummyUpstreamResources({})
     up_guard = DummyUpstreamGuard()
     up_evidence = DummyUpstreamEvidence()
     up_effects = DummyUpstreamEffects()
+    settings = _settings(browser_target, tmp_path)
 
+    upstream = {
+        "upstream_resources": up_reader,
+        "upstream_guard": up_guard,
+        "upstream_evidence": up_evidence,
+        "upstream_effects": up_effects,
+        "facts": facts,
+    }
+    # App evidence and destinations are bound to configured settings: no silent default.
+    with pytest.raises(TypeError):
+        cast(Any, compose_app_providers)(**upstream)
     providers = compose_app_providers(
         upstream_resources=up_reader,
         upstream_guard=up_guard,
         upstream_evidence=up_evidence,
         upstream_effects=up_effects,
         facts=facts,
+        settings=settings,
     )
 
     assert isinstance(providers, AppProviders)
+    assert providers.resources.settings == settings
     assert isinstance(providers.resources, AppResourceReader)
     assert isinstance(providers.guard, AppExecutionGuard)
     assert isinstance(providers.evidence, AppEvidenceReader)

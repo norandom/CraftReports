@@ -376,9 +376,10 @@ def test_released_same_document_feasibility(monkeypatch: pytest.MonkeyPatch) -> 
     config = RunConfig(
         deployment=OwnedDeployment(mode="owned-wsl"),
         headed=False,
-        output_root=host.ROOT / "artifacts/gridcraft/task-3",
+        output_root=host.EVIDENCE_12_1 / "test_feasibility",
         trusted_release_sha256=host.ARCHIVE,
         trust_source="approved v0.7.0 Design",
+        release_tag=host.RELEASE_TAG,
     )
     config.run_directory.mkdir(parents=True)
     marker = "task3-" + uuid4().hex
