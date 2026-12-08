@@ -127,7 +127,7 @@ def test_actual_save_inspect_and_fresh_reopen(fault: str, monkeypatch: pytest.Mo
         deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=False,
-        bounds=Bounds(action=60, cleanup=60),
+        bounds=Bounds(action=60, chart=240, cleanup=60),
         **PIN,
     )
     config.run_directory.mkdir(parents=True)

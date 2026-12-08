@@ -100,7 +100,7 @@ def test_actual_reviewed_chart_before_and_after() -> None:
         deployment=OwnedDeployment.native(),
         output_root=root.resolve(),
         headed=False,
-        bounds=Bounds(action=60, cleanup=60),
+        bounds=Bounds(action=60, chart=240, cleanup=60),
         **PIN,
     )
     config.run_directory.mkdir(parents=True)

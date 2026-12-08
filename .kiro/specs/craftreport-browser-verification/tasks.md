@@ -328,7 +328,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 4.2_
   - _Requirements: 1.4, 2.2, 7.1, 7.3_
 
-- [ ] 4.4 Give chart acquisition its own exposed bound and timing evidence
+- [x] 4.4 Give chart acquisition its own exposed bound and timing evidence
   - Apply deployment-lifetime-chart-bound-amendment.md part B. Add the chart
     bound, use it for the chart acquisition limit only, record elapsed time,
     completed counts and the pending step on timeout, never mark a completed
@@ -857,3 +857,29 @@ Deployments here are disposable verification infrastructure, not product release
   The GridCraft local Windows launcher is unchanged. (Superseded the same
   evening: GridCraft local viewing is now OS-agnostic; see
   `../craftreport-gridcraft-web-reports/os-agnostic-local-viewing-amendment.md`.)
+- Task 4.4 accepted, 2026-12-08; independently reviewed and APPROVED
+  (`artifacts/browser-verification/task-4.4/independent-review.md`).
+  Calibration on the current host — three consecutive headless visual runs
+  per the portable profile amendment decision 4 — measured chart
+  before/after 90.459/100.454 s (run 1) and 86.271/139.535 s (run 2); run 3
+  stopped at its first chart-after checkpoint (`fixture-after-readbacks`)
+  when the 60 s action bound expired at 64.265 s elapsed with 9 readbacks
+  (7.141 s per cell) under a CPU clamp — the 240 s chart bound was never
+  reached, and the checkpoint stop is the designed behavior the unit tests
+  prove. The rule gives 280 s (2 × 139.535 s rounded up), above the 240 s
+  ceiling; the owner chose chart = 240 s, move on, no more calibration
+  runs. Final quiet-host runs with the 240 s bound passed: visual (chart
+  before 71.135 s at 2.736 s per cell, after 69.91 s at 2.689 s per cell,
+  26 readbacks each) and round trip (all three cases; healthy chart before
+  68.776 s, after 71.001 s, fresh-context reopen with the container start
+  timestamp unchanged). Sensitivity and packet passed the same day under
+  the previous, stricter 120 s chart bound and are the fresh passes for
+  those two suites, reused per owner decision 4
+  (`artifacts/browser-verification/portable-profile/idle/sensitivity/`,
+  `artifacts/browser-verification/portable-profile/idle/packet/`).
+  Evidence: `artifacts/browser-verification/task-4.4/calibration-linux/` and
+  `artifacts/browser-verification/task-4.4/final/` (per-run host-gate
+  records in `final/summary.txt`). No RED-phase transcript exists for the
+  chart-bound unit tests (old-machine WIP, not retained); compensated by
+  fresh mutation checks in the review and the real run-3 checkpoint stop,
+  noted here as task 3.2's note required.

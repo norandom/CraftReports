@@ -141,7 +141,7 @@ def test_current_headless_final_packet(disconnected: bool, monkeypatch: pytest.M
         deployment=OwnedDeployment.native(),
         output_root=root,
         headed=False,
-        bounds=Bounds(action=60, cleanup=60),
+        bounds=Bounds(action=60, chart=240, cleanup=60),
         **PIN,
     )
     config = RunConfig.model_validate(

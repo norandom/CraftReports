@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-08T16:19:18Z",
+  "updated_at": "2026-12-08T19:02:24Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -240,7 +240,33 @@
       "test_value": "2x slowest calibration acquisition rounded up to 10 s",
       "floor_seconds": 120,
       "ceiling_seconds": 240,
-      "calibration_result": null
+      "calibration_result": {
+        "date": "2026-12-08",
+        "runs": [
+          {
+            "run": 1,
+            "chart_before_seconds": 90.459,
+            "chart_after_seconds": 100.454,
+            "result": "passed"
+          },
+          {
+            "run": 2,
+            "chart_before_seconds": 86.271,
+            "chart_after_seconds": 139.535,
+            "result": "passed"
+          },
+          {
+            "run": 3,
+            "chart_before_seconds": 114.394,
+            "chart_after_seconds": null,
+            "result": "failed; the 60 s action bound stopped the first chart-after checkpoint (fixture-after-readbacks) at 64.265 s elapsed with 9 readbacks at 7.141 s per cell under a CPU clamp; the 240 s chart bound was never reached"
+          }
+        ],
+        "slowest_completed_acquisition_seconds": 139.535,
+        "rule_value_seconds": 280,
+        "owner_decision": "chart bound = 240 s at the ceiling; move on, no more calibration runs (2026-12-08 menu decision)",
+        "evidence": "artifacts/browser-verification/task-4.4/calibration-linux/run-{1,2,3}"
+      }
     },
     "executable_tasks": 23,
     "accepted_tasks": 16,
@@ -248,7 +274,7 @@
     "major_groups": 7,
     "budgets_unchanged": true,
     "budget_note": "overrun of 3,400 likely before completion; report measured total after 4.3",
-    "implementation_status": "task-4.3-accepted; task-4.4-not-started",
+    "implementation_status": "task-4.3-accepted; task-4.4-accepted",
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {
       "requirements_sha256": "c81935c3c7e0d77d62d28ac312fdb38891f790a46fa4411b52ded5f18a91fd2e",
@@ -264,6 +290,32 @@
       "control": "previous code: second verification refused after idle lease; cause 1 confirmed",
       "final_code_runs": "hold passed; headless startup 3 passed",
       "measured_source_lloc_with_uncommitted_5_1": 3321
+    },
+    "task_4_4": {
+      "accepted_at": "2026-12-08",
+      "review_reference": "artifacts/browser-verification/task-4.4/independent-review.md",
+      "review_verdict": "APPROVED with notes (one Important, five Minor, six FYI; remediation applied in this record)",
+      "chart_bound_seconds": 240,
+      "final_runs": {
+        "visual": {
+          "chart_before_seconds": 71.135,
+          "chart_after_seconds": 69.91,
+          "seconds_per_cell": [2.736, 2.689],
+          "readbacks": 26,
+          "result": "passed"
+        },
+        "roundtrip": {
+          "chart_before_seconds": 68.776,
+          "chart_after_seconds": 71.001,
+          "cases": ["healthy", "conflict", "no-file"],
+          "fresh_context_reopen": "artifact sha256 equal, generation 3 > 1, container start timestamp unchanged",
+          "result": "passed"
+        }
+      },
+      "reused_sensitivity_and_packet": "passed 2026-12-08 under the previous, stricter 120 s chart bound at artifacts/browser-verification/portable-profile/idle/{sensitivity,packet}/; reused per owner decision 4",
+      "host_gate_records": "artifacts/browser-verification/task-4.4/final/summary.txt",
+      "red_phase_note": "no RED transcript retained (old-machine WIP); compensated by fresh mutation checks in the review and the real run-3 checkpoint stop",
+      "evidence": "artifacts/browser-verification/task-4.4/final/"
     }
   },
   "video_decode_transfer_amendment": {
@@ -352,7 +404,7 @@
     "approved_at": "2026-12-08",
     "reference": "portable-headless-profile-amendment.md",
     "approval_basis": "owner menu decisions and direction; the amendment is its own approval record",
-    "independent_review": "pending for code and evidence",
+    "independent_review": "completed 2026-12-08: APPROVED with notes; artifacts/browser-verification/task-4.4/independent-review.md covers the profile code, spec text and real evidence",
     "authorized_tasks": [
       "4.4",
       "5.1"
@@ -398,12 +450,13 @@
     "pending_tasks": 6,
     "major_groups": 7,
     "budgets_unchanged": true,
-    "implementation_status": "implemented-uncommitted; independent review pending",
+    "implementation_status": "implemented and independently reviewed 2026-12-08; acceptance recorded in artifacts/browser-verification/task-4.4/independent-review.md; GridCraft task-12 follow-ups carried there",
     "hash_normalization": "UTF-8 with LF line endings",
     "application_snapshot_hashes": {
       "tasks_sha256": "7c5a8db23bd29a2b1c44748c45f8afc4c3c0dfdeb4f7a9458c3c5981262ffbd8",
       "amendment_sha256": "d5e928c38e39f2d0f480c11162cb0b0d25c4760a2b0a2af49668fed13c422b74"
-    }
+    },
+    "application_snapshot_hashes_note": "tasks_sha256 (7c5a8db2...) is the at-application snapshot: it predates the folded os-agnostic-review amendment's tasks.md edits and the same-evening viewing-note append. With those edits, and before this update's task 4.4 tick and acceptance note, tasks.md computes 796d571f896b03d8e02a943b0513f67b61eecb453d8b5e3e10c9c5ede94c0ef3; the amendment file itself still verifies as d5e928c38e39f2d0f480c11162cb0b0d25c4760a2b0a2af49668fed13c422b74."
   },
   "os_agnostic_review_amendment": {
     "approved": true,
