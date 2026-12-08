@@ -150,7 +150,9 @@ def test_chart_bound_not_action_bound_limits_a_long_acquisition(
         (driver.config.run_directory / "chart-before-timing.json").read_text(encoding="utf-8")
     )
     assert timing["phase"] == "before" and timing["chart_bound_seconds"] == 5
-    assert bounds.action < timing["elapsed_seconds"] <= elapsed
+    # ChartProgress.record writes round(elapsed, 3); round is monotonic, so the recorded
+    # stage time can never exceed the outer measurement rounded the same way.
+    assert bounds.action < timing["elapsed_seconds"] <= round(elapsed, 3)
     assert (timing["readbacks"], timing["captures"]) == (26, 14)
     assert timing["seconds_per_cell"] == pytest.approx(timing["elapsed_seconds"] / 26, abs=1e-3)
     assert len(list(driver.config.run_directory.glob("chart-before-*.json"))) == 2
