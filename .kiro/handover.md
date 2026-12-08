@@ -1,190 +1,297 @@
-# Handover — 2026-12-08
+# Handover — 2026-12-08 (late evening, second update)
 
-Written at the end of the Claude Code sessions of 2026-11-30 to 2026-12-08, for
-continuing on a different PC. It replaces the handover of 2026-11-06.
-Everything described here is committed and pushed to `origin/main`; nothing
-needed for the work remains only on the old workstation except the full
-evidence folder (see "Evidence").
+Written at the end of the OpenCode session of 2026-12-08, for a session clear.
+It carries forward and updates the Claude Code evening handover of the same
+day (which replaced the morning handover at `8f10b7b`, the move from the old
+Windows PC). This second update, from the evening continuation session,
+records the finished work: the three units below and the flaky-test fix are
+committed (`34e6d13` A, `61b8abc` B, `11e208f` C, `4fc14ea` the fix, on top
+of `1d41e94`), the day's first push — `1d41e94` plus the five new commits
+together, per the late-evening menu authorization — accompanies this commit,
+and the working tree is clean afterwards. See "Committed work".
 
-## State of `main`
+## Environment (this PC)
 
-The project uses `main` only (no branches; releases are tagged). Commits of
-these sessions, oldest first:
+- Native Ubuntu 26.04, kernel 7.3, 14 cores, no Windows, no WSL. Docker 29.10
+  and Compose 5.8 run natively; deployments use mode `owned-linux`.
+- Toolchain installed: `uv sync --frozen`, Playwright Chromium 1248, pre-commit
+  hook. Spec text says `uv.exe`; here it is `uv run --frozen ...`.
+- Git identity is set repo-locally to match the history (no global identity on
+  this PC).
+- `uv run --frozen python scripts/check.py --fast` passes (about 2 min). It
+  ran green at every commit of the evening continuation (2,333 passed,
+  6 skipped).
+- The machine is shared. Another project (QOpenBB `pipeline` pytest and mutation
+  jobs, plus three `qopenbb-*` containers that must never be touched) often
+  loads it to a load average of 20–40. Under that load the CPUs have been seen
+  clamped at 800 MHz (max 5 GHz, governor `powersave`; cause unknown, needs
+  root). Each real-browser scenario adds about 7 cores of software rendering
+  (SwiftShader). **Check `uptime` and
+  `grep MHz /proc/cpuinfo` before any timing-sensitive real run**; timing
+  failures under load are not findings about the code.
+- Large files are blocked from whole-file reads by an mmhmem hook; read them in
+  ranges under 150 lines.
 
-| Commit | What |
-| --- | --- |
-| `118c135` | specs: GridCraft v0.7.0 explicit-tag pin, task 12 evidence split |
-| `51f297f` | browser-verification task 2.5: tagged release resolver, v0.7.0 pin — accepted |
-| `650ab00` | specs: deployment-lifetime/chart-bound and video-decode amendments |
-| `f45bd96` | specs: budget calibration to 3,900 LLOC, gate task 4.6 |
-| `e9e41da` | browser-verification task 4.3: attached WSL client — accepted |
-| `974fafa` | gate task 4.6: 3,900 LLOC enforced — accepted |
-| `85e3fd6` | specs: 3,900 wording in design and steering |
-| `a31d9cf` | browser-verification task 4.5: video decode transfer — accepted |
-| `c024ff2` | specs: task 4.4 calibration status, per-cell ruling |
-| `4052fc9` | **wip** browser-verification task 4.4 — not reviewed, not accepted |
-| `eb44949` | **wip** browser-verification task 5.1 — not accepted |
-| `0468f0a` | **wip** GridCraft task 12 — not accepted |
-| `dd32fec` | owner's API title/description/docs URLs and `/swagger` redirect |
-| later | test rounding fix, agent tooling and spec documents, evidence records, this handover |
+## Owner decisions of 2026-12-08 (menu answers)
 
-**The three `wip` commits were made only to move the work between machines.**
-They passed the commit hook (lint, strict typing, budgets, unit tests) but are
-not accepted work: their task checkboxes stay open, and each still needs its
-remaining steps and an independent review as described below. Before this move,
-unaccepted work was deliberately kept uncommitted.
+1. **No per-OS tests.** One OS-independent headless profile, identified by
+   pinned Chromium version and revision, graphics arguments and renderer,
+   viewport, scale, locale, headless mode and GridCraft build hash. The OS
+   string is recorded, not compared. The baseline is the reviewed
+   `tests/fixtures/browser_verification/visual/linux-headless` set. GridCraft
+   real-browser tests run on Linux. Recorded in
+   `.kiro/specs/craftreport-browser-verification/portable-headless-profile-amendment.md`;
+   the owner's answers are its approval ("one short amendment").
+2. **Task 4.4:** about 2–5 s per cell read is accepted as this driver's cadence;
+   the cadence stop condition is withdrawn. Calibration under load gave 280 s by
+   the rule (above the 240 s ceiling); the owner chose **chart = 240 s, move on,
+   no more calibration runs**.
+3. **Snapshot 6.1:** interrupted `runtime.control` commands must reconcile
+   exactly through an operation-id link saved with the change. The
+   snapshot-storage budget was raised from **2,000 to 2,050 LLOC** for this fix.
+   The reviewer's minor coverage gaps were closed in the same round.
+4. **Fewer, shorter browser runs:** run only the real suites a change touches,
+   one at a time. Never queue a full sweep without asking. Reuse a valid pass
+   rather than repeat it. Run the long GridCraft export journey only when
+   working on GridCraft task 12.
+5. Flaky host-lifecycle fix: review, then commit (done, `1d41e94`).
+6. **OS-agnostic browser review.** The visible journey of task 5.1 is no
+   longer a "visible Windows browser" journey; a browser review is a browser
+   review regardless of the OS. Recorded in
+   `.kiro/specs/craftreport-browser-verification/os-agnostic-review-amendment.md`
+   and its `spec.json` record; it also resolves the review's minor note about
+   5.1's first bullet ("Windows development host"). The GridCraft local
+   Windows launcher is not a browser review; see decision 7 for its
+   OS-agnostic change, made later the same evening.
+7. **OS-agnostic local viewing (GridCraft).** The first-release viewing
+   topology is no longer a "local Windows launcher": the operator views the
+   exact controlled workbook context — the session CraftReport controls, with
+   its companion controls — in an owned local browser on the operator's
+   current host. Session identity, owned cleanup and the disconnect-recovery
+   contract stand; visible viewing acceptance stays `MANUAL_VERIFY_REQUIRED`
+   on any host. Recorded in
+   `.kiro/specs/craftreport-gridcraft-web-reports/os-agnostic-local-viewing-amendment.md`
+   and its `spec.json` record; `local-browser-decision.md` stays as history.
+   **The first release no longer needs a Windows machine at all.**
 
-Accepted so far: browser verification 19 of 25 tasks; GridCraft web reports
-tasks 1–11 and 12.0 (task 12 and items 12.1–12.5 open).
+The owner wants open decisions offered as menu choices with a recommendation,
+in plain terms, and dislikes gates that fail on a machine change without a real
+behavioral difference.
 
-## Working rules set by the owner
+## Late-evening menu answers (tag and release)
 
-- Implementation tasks go to Opus subagents at high or xhigh effort. Every task
-  gets a fresh-context independent review before it is accepted.
-- Open decisions are offered as menu choices with a recommendation.
-- No branches. Commit on `main`. Push only when the owner asks.
-- Follow `AGENTS.md`: Kiro phases, steering in `.kiro/steering/`, real
-  external-effect evidence for acceptance, headless only for unattended runs
-  (headed scenarios stay `MANUAL_VERIFY_REQUIRED`).
-- Never bypass the pre-commit hook. It checks the whole tree; with a clean tree
-  an ordinary commit works. Only when unrelated uncommitted work is present does
-  a partial commit need the temporary-stash method (stage exactly the commit,
-  back up changed and untracked files, `git stash push --keep-index
-  --include-untracked`, commit, restore, verify, drop) — one commit per stash.
+- **Tag: `v0.1.0`** — annotated tag on the accepted first-release commit. The
+  repo has no tags yet; `pyproject.toml` is already `version = "0.1.0"`, so no
+  version bump is needed.
+- **Release notes:** create `CHANGELOG.md` at first-release acceptance, in
+  plain terms of what the release lets an integrator do. Nothing exists yet;
+  do not start one earlier.
+- **Review of the folded OS-agnostic wording:** no separate review; it goes
+  into the already-planned independent review of 4.4 plus B's real evidence
+  (next step 2), which should also glance at the GridCraft viewing amendment.
+- **Push:** wait. Push `1d41e94` together with commits A/B/C only after the
+  flaky `test_video_transfer.py` is fixed, so CI does not hit the flake. This
+  menu answer is the owner's push authorization for that point; say what was
+  pushed when it happens.
 
-## First steps on the new PC
+## Working rules (unchanged)
 
-1. Clone or pull `main`. Install the toolchain: `uv` (the project pins Python
-   `>=3.12,<3.13`; `uv sync --frozen`), the pinned Playwright Chromium
-   (`uv run --frozen playwright install chromium`), pre-commit hooks
-   (`uv run --frozen pre-commit install`), WSL 2 with a **Debian** distribution
-   and Docker inside it, and the GitHub CLI if upstream release checks are
-   wanted. The owner's workstation rules put caches and build output under
-   `D:\BuildArtifacts`; adapt them to the new machine.
-2. Run `uv.exe run --frozen python scripts/check.py --fast`. Expected: all
-   stages pass (about 2,340 tests). The kernel packaging tests install locked
-   dependencies offline from the uv cache; on a fresh cache they fail with
-   "Network connectivity is disabled" until the cache is warmed once by syncing
-   the locked export online (`uv export --frozen --no-dev --no-emit-project
-   -o pylock.toml`, then `uv pip sync` into a scratch venv).
-3. Known flake: `tests/gridcraft/test_gridcraft_host_lifecycle.py` has two
-   `child.wait(timeout=5)` waits (lines 245 and 257) that time out under load
-   and fail the hook; retrying passes. The owner approved fixing it (item 2
-   below).
-4. Real-browser tests need the official GridCraft `v0.7.0` web archive
-   (resolved by tag, SHA-256
-   `ad10af2baf9c7ed4ccbd81e32b37698f5075cdf4f26b726fee7fc7938a3a8d27`); the
-   first run downloads it into `artifacts/browser-verification/cache`.
-5. The Claude Code project memory (owner preferences above) lives on the old PC
-   under the user profile and does not travel; this file repeats what matters.
+- Implementation goes to Opus subagents at high effort. Every task gets a
+  fresh-context independent review (`.agents/skills/kiro-review`) before
+  acceptance.
+- No branches; commit on `main`; push only when the owner asks. Never bypass
+  the pre-commit hook. With unrelated uncommitted work present, a partial
+  commit needs the temporary-stash method, one commit per stash:
+  1. Stage exactly the commit.
+  2. Back up the changed and untracked files.
+  3. `git stash push --keep-index --include-untracked`.
+  4. Commit.
+  5. Restore, verify, then drop the stash.
+- Automated browser runs stay headless; visible-window checks stay
+  `MANUAL_VERIFY_REQUIRED`.
 
-## Work queue, in the order the owner chose
+## Committed work (2026-12-08 evening continuation)
 
-### 1. Finish browser-verification task 4.4 (chart acquisition bound)
+### A. Snapshot-runtime task 6.1 — committed as `34e6d13`
 
-Spec: `.kiro/specs/craftreport-browser-verification/tasks.md` task 4.4 and
-`deployment-lifetime-chart-bound-amendment.md` part B. Code and unit tests are
-in `4052fc9` (not independently reviewed).
+- **Files:**
+  - Production: `src/craftreport/adapters/storage/bindings.py`,
+    `src/craftreport/runtime/{ports,scheduler,bindings,recovery}.py`.
+  - Tests: `tests/snapshot_runtime/` (new `crash_host.py`, `purge_host.py`,
+    `test_crash_recovery.py`).
+  - Budget: `quality.toml`, `scripts/quality_policy.py`,
+    `tests/engineering/test_{storage,adapter,gridcraft}_budget.py`.
+  - Docs: the 2,050 hunks in `.kiro/steering/engineering.md` and `overview.md`,
+    and the spec's `tasks.md` (6.1 ticked, two dated notes).
+- **Reviews:** `artifacts/snapshot-runtime/task-6.1/independent-review{,-2,-3}.md`.
+  The third is ACCEPT WITH NOTES.
+- **Carried to 6.2** (recorded in the tasks.md note):
+  - Two pre-existing races:
+    - a pause read/save interleaved with a post-handoff observation write
+      returns `VersionConflict` (`runtime/scheduler.py`);
+    - reconciling a live pending control takes no lease (`runtime/recovery.py`).
+  - Make the publication-race test deterministic (a guard-timeout
+    `service_unavailable` for the loser is designed behavior).
+  - Assert the cadence sleep with a scripted clock.
+  - Wire the crash journeys into `--integration`.
+  - Update the stale 2,000 figure in the spec's `design.md`.
+- **Budget:** snapshot storage is at 2,016 of 2,050; storage `bindings.py` is at
+  296/300 and `recovery.py` at 298/300.
 
-- **Recalibrate on the new PC** (owner decision): the old PC's numbers do not
-  transfer. Procedure: three consecutive runs of
-  `tests/browser_verification/test_visual_runtime.py` (`-m integration`,
-  headless, one at a time) with a temporary, uncommitted `chart=240` in its
-  `Bounds(...)`; record host CPU averaged over the 60 s before each run and the
-  distribution's container list after each run.
-- Rule: runtime tests' chart value = 2 × slowest acquisition, rounded up to the
-  next 10 s, floor 120 s, ceiling 240 s. Stop and return to the owner if the
-  rule would exceed 240 s, or if the **median gap between cell readbacks** is
-  1.7 s or more with host CPU below 30 %.
-- History from the old PC: charts took 49–68 s with a median readback gap of
-  1.68–2.29 s at low CPU, with and without six unrelated containers in the
-  distribution; October's accepted runs were 1.31–1.56 s. The stop condition
-  was met there and the cause was never found. It is only reopened if the new
-  PC is slow too.
-- Then set the value in the runtime tests, run the four real suites one at a
-  time (visual, round trip, sensitivity, packet) with fresh evidence folders
-  under `artifacts/browser-verification/task-4.4/`, get an independent review
-  of code and evidence, mark the task and record the calibration result in
-  `spec.json`.
+### B. OS-agnostic amendments — committed as `61b8abc`, real evidence accepted
 
-### 2. Fix the flaky host-lifecycle test
+- **Files:**
+  - Code: `scripts/browser_verification/{config,browser,visual_profile,contracts}.py`.
+    `OwnedDeployment.native()` is now the single mode chooser. The id
+    `chromium-download-fallback` is kept and `-linux` is retired. The Windows
+    baseline files stay byte-identical but unused.
+  - Tests: `tests/browser_verification/*` (`test_headless_profile.py` replaces
+    `test_linux_profile.py`) and the four GridCraft real-browser tests. The
+    Windows skips are gone; the facade is reached through the Docker bridge
+    gateway.
+  - Spec and steering: browser-verification `tasks.md` (4.4, 5.1, two notes),
+    `spec.json` records `portable_headless_profile_amendment` and
+    `os_agnostic_review_amendment`, a GridCraft `tasks.md` note,
+    `engineering.md` and `roadmap.md` wording.
+  - Folded into B by the owner's choice (one OS-agnostic theme, overlapping
+    files): the OS-agnostic **review** amendment (decision 6) —
+    `os-agnostic-review-amendment.md`, its `spec.json` record, and the task
+    5.1/design wording it changed — **and** the OS-agnostic **viewing**
+    amendment (decision 7) —
+    `../craftreport-gridcraft-web-reports/os-agnostic-local-viewing-amendment.md`,
+    its GridCraft `spec.json` record, and the viewing-topology wording in
+    GridCraft `design.md`, `tasks.md` (task 15 bullet + a dated note).
+- **Code/spec review:** `artifacts/browser-verification/portable-profile/independent-review.md`,
+  ACCEPT WITH NOTES. Main note: identity fields such as locale, scale and
+  graphics arguments are class defaults, not observed (pre-existing). Minor:
+  task 5.1's first bullet still said "Windows development host" — the folded
+  amendment resolves it. The folded amendment wording gets its review inside
+  the planned 4.4/B review (menu answer), which also glances at the viewing
+  amendment.
+- **Real runs on this PC** (`artifacts/browser-verification/portable-profile/idle/summary.txt`):
 
-Give the two 5-second child waits in
-`tests/gridcraft/test_gridcraft_host_lifecycle.py` a robust bound without
-changing what the tests assert. Small separate commit after a quick review.
+  | Suite | Result |
+  | --- | --- |
+  | sensitivity | passed (2) |
+  | packet | passed (2) |
+  | interaction | passed (5) |
+  | startup, headless scenarios | passed (3) |
+  | deployment hold | passed |
+  | GridCraft `test_browser` | passed |
+  | GridCraft `test_feasibility` | passed |
+  | visual | failed at `chart-before`, CPUs at 800 MHz |
+  | round trip | `conflict` case failed at `edit` (60 s action bound) under load average 17; the other 2 passed |
+  | GridCraft `test_profile_browser` | `TimeoutError`, started under heavy load |
+  | GridCraft `test_export_journey` | not run (deliberately; belongs to task 12) |
+  | GridCraft `test_profile_visual` | not run |
 
-### 3. GridCraft export journey, next pass (task 12)
+  The visual journey also passed unmodified in calibration runs 1 and 2 (below),
+  so pixels match on this host.
 
-Spec: `.kiro/specs/craftreport-gridcraft-web-reports/tasks.md` task 12 and
-items 12.1–12.5; plan in
-`.kiro/evidence-records/gridcraft/task-12/export-journey-plan.md`. Code in
-`0468f0a`.
+### C. Task 4.4 chart bound — committed as `11e208f`, task accepted
 
-- Done and reviewed per pass, but unaccepted: 12.1 (tag pin in the three
-  real-browser tests, they passed on the old PC), 12.2, 12.3, 12.4 (export
-  discovers as `untested`), 12.5, the S1 bootstrap fix, the `type_cell` driver
-  fix, and the first journey slice (`tests/gridcraft/test_export_journey.py`):
-  on the old PC a draft export through the composed facade completed every
-  journey step; only the video check failed, which task 4.5 has since fixed.
-- Next pass, as ruled by the owner: report a **partial effect** and keep the
-  failed observation when bootstrap fails the plan comparison (M2); **list
-  every stubbed part** (allow-all authorization, capability check, health,
-  handoffs, dummy upstream providers) in the evidence instead of calling it the
-  real composed execution (M3); fix the self-referential summary check and tie
-  published-equals-staged to the save-candidate file (M4, M5); keep pytest logs
-  for every real run (M6); add MCP parity, the newer-publication-during-export
-  step and the validated case.
-- Then item 12.4's switch to `supported` in the same reviewed unit as a passing
-  final run on the final source, and a review of task 12 as one unit.
-- Open owner dispositions: R4 (facts record the configured principal, not the
-  invoking one), R5 (a stored fact's digest is not recomputed on read), S2 (the
-  plan comparison is displayed text of owned cells only), S3 (a `failed`
-  document stays blocked until task 13 adds reconcile).
-- One export does about 490 cell reads; on the old PC it took about 13 minutes.
-  Bounds in the journey test were calibrated there and need re-checking.
+- `Bounds(action=60, chart=240, cleanup=60)` in
+  `tests/browser_verification/test_{visual,roundtrip,sensitivity,packet}_runtime.py`.
+- **Calibration** (`artifacts/browser-verification/task-4.4/calibration-linux/run-{1,2,3}`):
 
-### 4. Remaining browser verification
+  | Run | Chart before | Chart after | Result |
+  | --- | --- | --- | --- |
+  | 1 | 90.5 s | 100.5 s | passed |
+  | 2 | 86.3 s | 139.5 s | passed |
+  | 3 | 114.4 s | timed out at 240 s (7.1 s per cell) | failed; CPUs at 800 MHz |
 
-Task 5.1 (code in `eb44949`): Linux headless profile acceptance; the visible
-Windows profile stays `MANUAL_VERIFY_REQUIRED`. After its Linux acceptance,
-**re-forecast the budget** with the method of
-`second-budget-calibration-proposal.md` and report it; stop before exceeding
-3,900 LLOC. Then tasks 5.2, 6.1 (recipe and quickstart, must describe the
-release pin, the attached client and the chart bound), 6.2 and 7.
+  Every chart phase read 26 cells. The earlier failed attempts at
+  `artifacts/browser-verification/task-4.4/calibration/run-1..3` were
+  `profile-unavailable` before the amendment. A quiet-host scratch probe in the
+  morning (`artifacts/probe-linux/full`, not evidence) took 56 s with a 2.09 s
+  median read gap.
+- **Done (evening continuation):** the visual and round-trip suites passed
+  on a quiet host with the 240 s value — visual chart before 71.135 s at
+  2.736 s per cell and after 69.91 s at 2.689 s per cell (26 readbacks
+  each); round trip all three cases (healthy chart 68.776/71.001 s,
+  fresh-context reopen, container start timestamp unchanged). Sensitivity
+  and packet passed with the old, stricter 120 s bound and were reused per
+  the owner's decision. GridCraft `test_profile_browser` also passed (6:01).
+  Host gates are retained in
+  `artifacts/browser-verification/task-4.4/final/summary.txt`.
 
-Budget state: browser verification about 3,458 of 3,900 LLOC. Modules near the
-300-LLOC limit: `contracts.py` 300, `browser.py` 295, `deployment.py` 295,
-`evidence.py` 294, `journey.py` 287, `interactions.py` 285. GridCraft: about
-2,400 of 2,600; `artifacts.py` 296, `app_values.py` 293, `operations.py` 290.
+### The acceptance review and the flaky-test fix — `4fc14ea`
 
-## Things learned that are easy to trip over
+- The single fresh-context review covering 4.4, B's real evidence and the
+  folded amendments returned APPROVED on all three verdicts (one Important,
+  five Minor, six FYI):
+  `artifacts/browser-verification/task-4.4/independent-review.md`. Its
+  remediation was applied in the acceptance records: run 3's calibration
+  stop is described accurately (the 60 s action bound stopped the
+  `fixture-after-readbacks` checkpoint at 64.265 s elapsed with 9 readbacks
+  at 7.141 s per cell under a CPU clamp; the 240 s chart bound was never
+  reached), the reused sensitivity/packet evidence paths are named, and the
+  portable amendment's `tasks_sha256` is annotated as the at-application
+  snapshot. Carried to GridCraft task 12: the export journey with its
+  bounds re-checked, the `test_profile_visual` re-point, and the OS string
+  in GridCraft readiness evidence.
+- The flaky `tests/browser_verification/test_video_transfer.py` (~1 run in
+  9, `'NoneType' object has no attribute 'call_soon'` instead of
+  `video-server-close-failed`) is fixed in `4fc14ea`: `VideoServer.close()`
+  aborted transports whose buffered normal close had already finished, and
+  the stdlib's `connection_lost` releases the transport's loop reference,
+  so the late abort raised and escaped the protected close. The abort is
+  now guarded with `is_closing()`. Reproduced twice before the fix (logs in
+  `artifacts/browser-verification/flaky-video-transfer/`), 150 of 150 clean
+  runs after it; independently reviewed (accept; suggested follow-up: a
+  deterministic dead-transport regression test).
 
-- WSL stops an idle distribution. A detached `docker compose up -d` deployment
-  dies with it; task 4.3 keeps a client attached for the lease. A `wsl.exe`
-  call wakes the distribution and auto-starts every container with a restart
-  policy in it.
-- The whole-scope hook hides uncommitted tracked changes but not untracked
-  files; untracked tests of uncommitted code make it fail.
-- Recordings above about 78 MB could not be decoded before task 4.5.
-- The production GridCraft driver first met a real page on 2026-12-07; tasks
-  7–11 were accepted on fake pages. Expect further driver findings in real
+## Next steps, in order
+
+1. Browser verification 5.1:
+   - Headless acceptance of the single profile on the current host (decision 6
+     removed the OS tie).
+   - Then re-forecast the budget (`second-budget-calibration-proposal.md`
+     method; 3,458 of 3,900; `contracts.py` at 300/300).
+   - Then 5.2, 6.1, 6.2 and 7. The visible journey stays MANUAL_VERIFY_REQUIRED
+     pending an explicit owner request; it needs any host, not Windows.
+2. GridCraft task 12 next pass (see the morning handover in git history at
+   `8f10b7b:.kiro/handover.md`, section 3, items M2–M6, R4/R5/S2/S3), then
+   13–16. The review also carried to task 12: run and review the export
+   journey with its old-PC-calibrated bounds re-checked on this host;
+   re-point the five `test_profile_visual` skips to on-host evidence; and
+   record the host OS string in the GridCraft readiness evidence.
+3. Snapshot 6.2 (with the carried items above), then 6.3. Report-model packs
+   11 and 12.
+
+## Tag and release
+
+- **What "release" means:** the first user release
+  (`.kiro/specs/craftreport-reporting-facade/first-release-continuation.md`).
+  The bar (docs/roadmap.md): an integrator follows the setup guide and runs
+  the public Python example through the whole journey, including its failure
+  and recovery cases; the demo prints the actual published `.xlsx` path and
+  the verified reopen outcome; live viewing and start/pause/resume/stop are
+  first-release requirements, not extras.
+- **Tag plan (menu answers):** annotated `v0.1.0` on the accepted
+  first-release commit; no pyproject bump needed. Create `CHANGELOG.md` at
+  acceptance, not before.
+- **Remaining open tasks toward that bar** (live checkbox counts at this
+  handover): operation-kernel complete (34/34); snapshot-runtime 6.2, 6.3;
+  report-model-packs 11, 12; GridCraft 12 (12.1–12.5), 13, 14, 15, 16;
+  browser-verification 5.1, 5.2, 6.1, 6.2, 7 (4.4 was accepted on 2026-12-08).
+- **Manual gates:** the visible browser journey (browser-verification 5.1)
+  and the visible GridCraft viewing acceptance stay `MANUAL_VERIFY_REQUIRED`,
+  each pending an explicit owner request — both run on any host now
+  (decisions 6 and 7). **No Windows machine is needed anywhere in the first
+  release anymore.**
+
+## Where things are
+
+- Task status: each spec's `tasks.md` checkboxes and Implementation Notes;
+  approvals in `spec.json`.
+- Reviews and run evidence: `artifacts/` (git-ignored, on this PC only).
+- Session checkpoint: mmhmem project `CraftReports`, task
+  `CraftReports-1796723121738`; today's decisions are recorded as searchable
+  observations (tag/release gap analysis, both OS-agnostic amendments, the
+  late-evening menu answers, the low-concurrency Playwright preference #103,
+  the 4.4/commits acceptance #105 and the flaky-video-transfer fix).
+- Claude Code project memory on this PC:
+  `~/.claude/projects/-home-mc-Source-CraftReports/memory/`. It holds two
+  feedback notes: simple portable gates and menus, and fewer/shorter browser
   runs.
-
-## Evidence
-
-`artifacts/` is git-ignored and stayed on the old PC. Text copies of the
-records the specs cite (independent reviews, journey plan, root-cause analysis,
-calibration summaries, video-decode reproduction) are in
-`.kiro/evidence-records/`, mirroring the `artifacts/` paths. Screenshots,
-videos, run folders and logs were not copied; evidence that depends on them has
-to be reproduced on the new PC.
-
-## Where the records are
-
-- GridCraft: `.kiro/specs/craftreport-gridcraft-web-reports/` — `tasks.md`
-  Implementation Notes carry the dated status entries.
-- Browser verification: `.kiro/specs/craftreport-browser-verification/` —
-  `tasks.md` Implementation Notes, the amendments and their `-review.md` files,
-  `spec.json` records.
-- Steering: `.kiro/steering/` (tech, testing, engineering, overview, roadmap).
-- Agent skills used by reviews and debugging: `.agents/skills/kiro-*`.
