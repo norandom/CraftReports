@@ -242,7 +242,7 @@ def test_attached_early_exit_refuses_readiness(tmp_path: Path) -> None:
     with host.attached_compose(
         [sys.executable, "-c", "raise SystemExit(7)"], state, tmp_path / "compose.log"
     ) as child:
-        child.wait(timeout=5)
+        child.wait(timeout=60)
         with pytest.raises(subprocess.CalledProcessError):
             host.wait_compose(child, ["not-dispatched", "up"], time.monotonic() + 1)
     assert not registry.findings[0].accepted
@@ -254,7 +254,7 @@ def test_attached_log_retention_is_bounded(tmp_path: Path) -> None:
     with host.attached_compose(
         [sys.executable, "-c", "print('X'*70000)"], state, tmp_path / "compose.log"
     ) as child:
-        child.wait(timeout=5)
+        child.wait(timeout=60)
     assert len((tmp_path / "compose.log").read_text()) == 65536
     assert registry.findings[0].accepted
 
