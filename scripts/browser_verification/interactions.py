@@ -267,7 +267,7 @@ class BrowserDriver:
         status = "unresolved" if isinstance(error, (TimeoutError, BrowserTimeout)) else "failed"
         if isinstance(error, TargetMismatch):
             status = "blocked"
-        if self.receipts and status == "unresolved":
+        if self.receipts and status == "unresolved" and self.receipts[-1].status == "pending":
             self.receipts[-1] = self.receipts[-1].model_copy(update={"status": "unresolved"})
         path = self.config.run_directory / (stage + "-failed-" + uuid4().hex + ".png")
         refs: tuple[str, ...] = ()

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
@@ -16,14 +18,51 @@ from .interactions import BrowserDriver, TargetMismatch, click, copy_text, frame
 from .visual_profile import ChartObservation, VisualCapture, VisualProfile, compare_crop
 
 
+class ChartProgress:
+    """Timing, completed readbacks/captures and the last started step of one acquisition."""
+
+    def __init__(self, driver: BrowserDriver) -> None:
+        self.driver, self.start, self.first = driver, time.monotonic(), len(driver.readbacks)
+        self.step, self.captures = "start", 0
+
+    def record(self) -> dict[str, object]:
+        elapsed = time.monotonic() - self.start
+        cells = len(self.driver.readbacks) - self.first
+        return {
+            "chart_bound_seconds": self.driver.config.bounds.chart,
+            "elapsed_seconds": round(elapsed, 3),
+            "readbacks": cells,
+            "captures": self.captures,
+            "seconds_per_cell": round(elapsed / cells, 3) if cells else None,
+        }
+
+
+PROGRESS: ContextVar[ChartProgress | None] = ContextVar("chart_progress", default=None)
+
+
+def at(step: str) -> ChartProgress | None:
+    progress = PROGRESS.get()
+    if progress:
+        progress.step = step
+    return progress
+
+
+async def readback(driver: BrowserDriver, target: TargetIdentity, address: str) -> None:
+    at("readback-" + address)
+    await driver.cell(target, address)
+
+
 async def capture(
     driver: BrowserDriver, profile: VisualProfile, name: str, check: str | None = None
 ) -> VisualCapture:
+    progress = at("capture-" + name)
     path = driver.config.run_directory / (name + "-" + uuid4().hex + ".png")
     screenshot = driver.config.run_directory / (name + "-full-" + uuid4().hex + ".png")
     await driver.page.screenshot(path=str(screenshot))
     with Image.open(screenshot) as pixels:
         pixels.crop(profile.crops[name].box).save(path)
+    if progress:
+        progress.captures += 1
     return VisualCapture(
         check=check or name, crop_name=name, screenshot=str(screenshot), cropped=str(path)
     )
@@ -45,6 +84,7 @@ async def settled_dialog(driver: BrowserDriver, profile: VisualProfile) -> Visua
 
 
 async def guarded_click(driver: BrowserDriver, target: TargetIdentity, x: int, y: int) -> None:
+    at(f"click-{x},{y}")
     driver.guard(target)
     await click(driver.page, x, y)
     driver.guard(target)
@@ -74,9 +114,9 @@ async def presentation(
 ) -> list[VisualCapture]:
     frames: list[VisualCapture] = []
     for address in ("A1", "B1"):
-        await driver.cell(target, address)
+        await readback(driver, target, address)
         frames.append(await capture(driver, profile, "bold", "bold-" + address))
-    await driver.cell(target, "B3")
+    await readback(driver, target, "B3")
     frames.append(await capture(driver, profile, "number"))
     return frames
 
@@ -101,9 +141,10 @@ async def acquire(
         raise TargetMismatch("visual-fixture-mismatch")
     driver.guard(target)
     frames = await ensure_home(driver, target, profile)
+    at("fixture-" + phase + "-readbacks")
     cells = await driver.observe(driver.checks(target, phase))
     frames += await presentation(driver, target, profile)
-    await driver.cell(target, "D3")  # Keep the green active-cell border outside B2:B4.
+    await readback(driver, target, "D3")  # Keep the green active-cell border outside B2:B4.
     await guarded_click(driver, target, 450, 247)
     for name in (
         "chart-" + phase,
@@ -121,6 +162,7 @@ async def acquire(
     category, nonce, receipt = await category_copy(driver, target)
     await guarded_click(driver, target, 900, 602)  # Cancel without changing chart data.
     await guarded_click(driver, target, 200, 400)  # Deselect its blue cell-edge overlay.
+    at("post-" + phase + "-readbacks")
     post = await driver.observe(driver.checks(target, phase))
     driver.guard(target)
     return ChartObservation(
@@ -142,6 +184,7 @@ async def category_copy(
     driver: BrowserDriver, target: TargetIdentity
 ) -> tuple[str, str, ActionReceipt]:
     await guarded_click(driver, target, 770, 469)
+    at("category-copy")
     await key(driver.page, "Control+a")
     driver.guard(target)
     start = time.monotonic()
@@ -168,14 +211,28 @@ async def observe_chart(
     phase: Literal["before", "after"],
     profile: VisualProfile,
 ) -> Outcome[ChartObservation]:
+    """The chart bound limits the whole acquisition; each checkpoint keeps the action bound."""
+    progress = ChartProgress(driver)
+    token = PROGRESS.set(progress)
     try:
-        async with asyncio.timeout(driver.config.bounds.action):
+        async with asyncio.timeout(driver.config.bounds.chart):
             observation = await acquire(driver, target, phase, profile)
-        path = driver.config.run_directory / ("chart-" + phase + "-" + uuid4().hex + ".json")
+        timing = progress.record() | {"phase": phase}
+        directory = driver.config.run_directory
+        path = directory / ("chart-" + phase + "-" + uuid4().hex + ".json")
         path.write_text(observation.model_dump_json(indent=2), encoding="utf-8")
+        (directory / ("chart-" + phase + "-timing.json")).write_text(
+            json.dumps(timing, indent=2), encoding="utf-8"
+        )
         return Succeeded(payload=observation)
     except (Error, OSError, ValueError, TimeoutError) as error:
-        rejected = await driver.rejected("chart-" + phase, error)
+        timing = progress.record() | {"stage": "chart-" + phase, "pending_step": progress.step}
+        finding = (await driver.rejected("chart-" + phase, error)).finding
+        entry = (json.dumps(timing),) if finding.status == "unresolved" else ()
         return Rejected(
-            finding=rejected.finding.model_copy(update={"requirements": ("3.4", "3.7", "6.6")})
+            finding=finding.model_copy(
+                update={"requirements": ("3.4", "3.7", "6.6"), "observed": finding.observed + entry}
+            )
         )
+    finally:
+        PROGRESS.reset(token)

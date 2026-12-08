@@ -20,6 +20,7 @@ ReleaseTag = Annotated[
 class Bounds(Value):
     readiness: Positive = 90
     action: Positive = 20
+    chart: Positive = 120
     cleanup: Positive = 30
 
 

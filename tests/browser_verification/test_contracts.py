@@ -65,11 +65,25 @@ def test_run_isolated_paths_and_json_roundtrip(tmp_path: Path) -> None:
     assert first.destination == tmp_path / str(first.run_id) / "output" / "result.xlsx"
     assert first.headed is True
     assert (first.bounds.readiness, first.bounds.action, first.bounds.cleanup) == (90, 20, 30)
+    assert first.bounds.chart == 120
     assert RunConfig.model_validate_json(first.model_dump_json()) == first
 
 
+def test_chart_bound_is_exposed_and_older_records_read_with_default(tmp_path: Path) -> None:
+    config = RunConfig(
+        deployment=OwnedDeployment(mode="owned-wsl"),
+        output_root=tmp_path,
+        bounds=Bounds(action=60, chart=150, cleanup=60),
+    )
+    recorded = json.loads(config.model_dump_json())["bounds"]
+    assert recorded == {"readiness": 90, "action": 60, "chart": 150, "cleanup": 60}
+    assert Bounds.model_validate(recorded) == config.bounds
+    older = Bounds.model_validate({"readiness": 90, "action": 60, "cleanup": 60})
+    assert (older.action, older.chart) == (60, 120)
+
+
 @pytest.mark.parametrize("value", [0, -1, float("nan"), float("inf"), -float("inf"), True])
-@pytest.mark.parametrize("field", ["readiness", "action", "cleanup"])
+@pytest.mark.parametrize("field", ["readiness", "action", "chart", "cleanup"])
 def test_deadlines_reject_nonpositive_nonfinite_and_boolean(field: str, value: float) -> None:
     with pytest.raises(ValidationError):
         Bounds.model_validate({field: value})
