@@ -490,7 +490,7 @@ The existing probe on 8871 is preserved.
   - _Depends: 2.5, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
   - _Requirements: 1.4, 3.3, 3.4, 3.5, 3.6, 4.2, 4.5, 4.6, 5.1, 7.4_
 
-- [ ] 5.2 Verify effect, file, diagnostic and target failure paths retain honest results
+- [x] 5.2 Verify effect, file, diagnostic and target failure paths retain honest results
   - Retain the disconnected edit/restored journey as separate regression attempts;
     exercise no-download timeout and protected existing output content.
   - Exercise unexpected page/build/document change, critical request failure,
@@ -919,3 +919,21 @@ Deployments here are disposable verification infrastructure, not product release
   instead of racing the abandoned finalize. Carried to 5.2: dedupe or
   back-fill the force close's re-read findings (S3) and reset
   `finalize_abandoned` in `next_context` (S4).
+- Task 5.2 accepted, 2026-12-11 (review:
+  `artifacts/browser-verification/task-5.2/independent-review.md`).
+  The failure paths retain honest results with fresh evidence under
+  `artifacts/browser-verification/task-5.2/acceptance/` (host gates and
+  the audit matrix in its `summary.txt`): the disconnected challenge
+  journey rejects with `observed-cell-value-mismatch`, records exactly
+  one edit receipt and no save (the failed attempt is never
+  overwritten), and recovery runs as a separate journey; the conflict
+  case preserves operator bytes and the no-file case leaves no
+  destination; the missing-wasm and clipboard-denied startup scenarios
+  reject readiness with retained failure screenshots; guard mismatches
+  (page/build/document change) produce blocked findings; truncated
+  recordings reject and the video state stays honestly unfinished;
+  capability and profile rejections never substitute another engine.
+  The task also folded in the two carried cleanups from the I1 review:
+  the force close after a watchdog-abandoned finalize contributes no
+  duplicate findings (the packet back-fill remains the source of late
+  findings) and `next_context` resets `finalize_abandoned`.

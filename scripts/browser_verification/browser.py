@@ -122,6 +122,7 @@ class BrowserState:
         self.context_id, self.page_id = uuid4(), uuid4()
         self.context, self.page, self.video = None, None, None
         self.cleanup_deadline = None
+        self.finalize_abandoned = False
         self.interaction_started = False
         self.checkpoint = "launch"
 
@@ -377,8 +378,9 @@ async def close(
 ) -> tuple[CleanupFinding, ...]:
     if state.finalize_abandoned:
         # A watchdog-abandoned finalize may still be settling; a second
-        # close must not race its begin_close, so report the findings now.
-        return state.registry.findings
+        # close must not race its begin_close, so it contributes nothing:
+        # the registry and the packet back-fill remain the finding sources.
+        return ()
     state.cleanup_deadline = state.cleanup_deadline or time.monotonic() + config.bounds.cleanup
     try:
         return await protected(

@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import pytest
 from PIL import Image, ImageDraw
-from playwright.async_api import ConsoleMessage, Error, Page
+from playwright.async_api import BrowserContext, ConsoleMessage, Error, Page
 
 from scripts.browser_verification import browser, journey
 from scripts.browser_verification.config import ExternalDeployment, OwnedDeployment, RunConfig
@@ -209,22 +209,28 @@ def test_abandoned_finalize_survives_the_force_second_close(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A watchdog-abandoned finalize may still be settling when the journey's
-    # force second close runs; the second close must report findings instead
-    # of starting a racing finalize (which would abort the evidence finally).
+    # force second close runs; the second close must contribute nothing
+    # instead of racing the finalize (which would abort the evidence finally)
+    # or duplicating its findings (which would mask the per-resource verdict).
+    import time
+    from unittest.mock import AsyncMock
+
     from scripts.browser_verification.config import Bounds
     from scripts.browser_verification.contracts import CleanupFinding
 
     release = asyncio.Event()
     started: list[int] = []
 
-    async def hanging_finalize(
+    async def partial_finalize(
         config: RunConfig, state: browser.BrowserState, retain: bool
     ) -> tuple[CleanupFinding, ...]:
         started.append(1)
-        await release.wait()
+        entry = state.resources.entries[0]
+        await state.resources.close_one(entry, time.monotonic() + 0.02)
+        await release.wait()  # A dead transport never settles the rest.
         return ()
 
-    monkeypatch.setattr(browser, "finalize_browser", hanging_finalize)
+    monkeypatch.setattr(browser, "finalize_browser", partial_finalize)
 
     config = RunConfig(
         deployment=OwnedDeployment.native(),
@@ -232,6 +238,11 @@ def test_abandoned_finalize_survives_the_force_second_close(
         bounds=Bounds(readiness=1, action=1, cleanup=0.05),
     )
     state = browser.BrowserState(journey.ResourceRegistry(uuid4()))
+    context = AsyncMock(spec=BrowserContext)
+    context.close.side_effect = release.wait  # The transport never settles.
+
+    async def acquired() -> BrowserContext:
+        return context
 
     async def guarded_close() -> tuple[CleanupFinding, ...]:
         task = asyncio.create_task(browser.close(config, state))
@@ -242,6 +253,7 @@ def test_abandoned_finalize_survives_the_force_second_close(
         return task.result()
 
     async def exercise() -> tuple[tuple[CleanupFinding, ...], tuple[CleanupFinding, ...]]:
+        await state.resources.acquire("context", "hanging-context", acquired())
         try:
             first = await guarded_close()
             second = await guarded_close()  # The journey's force close.
@@ -251,6 +263,19 @@ def test_abandoned_finalize_survives_the_force_second_close(
             await asyncio.sleep(0)
 
     first, second = asyncio.run(exercise())
-    assert first == state.registry.findings
-    assert second == state.registry.findings
+    assert len(first) == 1 and not first[0].accepted  # The settled context finding, once.
+    assert second == ()  # No duplicate findings; late ones arrive via the packet back-fill.
     assert started == [1]  # The force close never started a racing finalize.
+
+
+def test_next_context_resets_the_abandoned_finalize_flag() -> None:
+    from scripts.browser_verification.evidence import VideoEvidence
+
+    state = browser.BrowserState(journey.ResourceRegistry(uuid4()))
+    state.tokens["context"] = uuid4()
+    state.context = cast(BrowserContext, SimpleNamespace(pages=[]))
+    state.video = cast(VideoEvidence, SimpleNamespace(decoded_frame=True))
+    state.finalize_abandoned = True
+    state.next_context()
+    assert not state.finalize_abandoned
+    assert state.cleanup_deadline is None

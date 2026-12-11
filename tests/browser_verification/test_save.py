@@ -15,7 +15,7 @@ from scripts.browser_verification.contracts import Rejected, StageFinding, Succe
 from .test_contracts import target
 
 
-@pytest.mark.parametrize("fault", ["none", "conflict", "no-file", "cancel", "native"])
+@pytest.mark.parametrize("fault", ["none", "conflict", "no-file", "cancel", "native", "title"])
 def test_single_armed_save_and_nonpassing_missing_effect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fault: str
 ) -> None:
@@ -85,7 +85,9 @@ def test_single_armed_save_and_nonpassing_missing_effect(
 
     driver.receipt = receipt
     monkeypatch.setattr(persistence, "key", dispatch)
-    monkeypatch.setattr(persistence, "title", AsyncMock(return_value="same"))
+    monkeypatch.setattr(
+        persistence, "title", AsyncMock(return_value="different" if fault == "title" else "same")
+    )
     result = asyncio.run(persistence.save(cast(interactions.BrowserDriver, driver), target()))
     if fault == "none":
         assert isinstance(result, Succeeded)
@@ -95,9 +97,11 @@ def test_single_armed_save_and_nonpassing_missing_effect(
         assert isinstance(repeat, Rejected) and events == ["armed", "save"]
     else:
         assert isinstance(result, Rejected)
-        assert events == ([] if fault in ("conflict", "native") else ["armed", "save"])
+        assert events == ([] if fault in ("conflict", "native", "title") else ["armed", "save"])
         assert (
             destination.read_bytes() == b"preserve"
             if fault == "conflict"
             else not destination.exists()
         )
+        # Only the title fault rejects with the document title reason.
+        assert (fault == "title") is (result.finding.observed[0] == "document-title-mismatch")
