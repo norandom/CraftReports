@@ -1,7 +1,7 @@
 {
   "feature_name": "craftreport-browser-verification",
   "created_at": "2026-10-14T15:37:37.420827Z",
-  "updated_at": "2026-12-08T19:02:24Z",
+  "updated_at": "2026-12-11T14:07:33Z",
   "language": "en",
   "phase": "implementation-in-progress",
   "approvals": {
@@ -383,6 +383,21 @@
       "reserve": 80
     },
     "reforecast_after": "linux_profile_accepted",
+    "reforecast_result": {
+      "date": "2026-12-11",
+      "measured_source_lloc": 3459,
+      "remaining_items": {
+        "5_1_unattended_and_visible_remainder": "Low 0 / High 40 (the visible journey needs no source)",
+        "5_2_failure_paths": "Low 30 / High 79",
+        "6_1_cli_recipe": "Low 60 / High 119",
+        "6_2_browser_share": "Low 0 / High 26",
+        "7_validation_repairs": "Low 0 / High 40"
+      },
+      "remaining_subtotal": "Low 90 / High 304",
+      "forecast_total": "3,549 to 3,763",
+      "cap": 3900,
+      "verdict": "under the cap; no stop required; reported to the owner 2026-12-11; arithmetic verified by the task-5.1 unattended-acceptance review"
+    },
     "reforecast_stop": "stop before any change that would exceed 3900; reviewed correction required",
     "executable_tasks": 25,
     "accepted_tasks": 19,
@@ -421,6 +436,16 @@
       ]
     },
     "task_5_1_authorization_record_unchanged": true,
+    "task_5_1_unattended_acceptance": {
+      "date": "2026-12-11",
+      "review_reference": "artifacts/browser-verification/task-5.1/independent-review.md",
+      "verdict": "APPROVED for the unattended acceptance evidence only",
+      "checkbox_state": "5.1 stays unchecked: the visible journey is MANUAL_VERIFY_REQUIRED pending an explicit owner request (owner chose to keep it pending on 2026-12-10)",
+      "sweep": "7 suites serialized on frozen 5819eb9, fresh evidence under artifacts/browser-verification/task-5.1/acceptance/ (summary.txt carries per-suite results and host gates)",
+      "incident": "first interaction attempt hung ~16 h after the browser/driver died mid-journey; an unprotected await bypassed the 60 s bounds; the owned lease was removed manually; judged a one-off harness robustness gap, not a product bug; the clean 5/5 re-run is the acceptance evidence",
+      "important_followup_before_5_2": "bound or watchdog the dead-transport awaits (interactions.py navigate/cell); plus the earlier suggested deterministic dead-transport regression test",
+      "startup_headed_deselection": "legitimate on this display-less host (readiness rejects at grid-input; no display service allowed); honest failure record retained"
+    },
     "profile_id": "chromium-download-fallback",
     "retired_profile_ids": [
       "chromium-download-fallback-linux"

@@ -883,3 +883,28 @@ Deployments here are disposable verification infrastructure, not product release
   chart-bound unit tests (old-machine WIP, not retained); compensated by
   fresh mutation checks in the review and the real run-3 checkpoint stop,
   noted here as task 3.2's note required.
+- Task 5.1 unattended acceptance, 2026-12-11 (review APPROVED:
+  `artifacts/browser-verification/task-5.1/independent-review.md`; the
+  checkbox stays open because the visible journey is
+  MANUAL_VERIFY_REQUIRED pending an explicit owner request — the owner
+  chose to keep it pending on 2026-12-10). The complete unattended
+  journey passed on the frozen source `5819eb9`, serialized, with fresh
+  evidence under `artifacts/browser-verification/task-5.1/acceptance/`
+  (per-suite results and host gates in its `summary.txt`): startup 3
+  headless scenarios (the `[headed]` startup scenario is
+  environment-blocked on this display-less host — readiness rejects at
+  grid-input — and is deselected there; its honest failure record is
+  retained), hold, visual (chart 70.707/70.196 s), interaction 5/5,
+  round trip 3/3 (fresh-context reopen on the single lease/same origin),
+  sensitivity 2 and packet 2. One incident: the first interaction
+  attempt hung ~16 h after the browser/driver died mid-journey — an
+  unprotected await bypassed the 60 s bounds, the context close verdict
+  landed only ~9.4 h late, and the owned compose lease had to be removed
+  manually (only that project; qopenbb untouched); judged a one-off
+  harness robustness gap, not a product bug. Important follow-up before
+  5.2 (review I1): bound or watchdog the dead-transport awaits
+  (`interactions.py` `navigate`/`cell`), plus the earlier suggested
+  deterministic dead-transport regression test. Budget re-forecast per
+  `second-budget-calibration-proposal.md`: measured 3,459/3,900;
+  remaining Low 90 / High 304; forecast 3,549–3,763 — under the cap;
+  reported to the owner 2026-12-11.
