@@ -1,4 +1,4 @@
-# Handover — 2026-12-08 (late evening, second update)
+# Handover — 2026-12-11 (third update: 5.1 unattended acceptance, re-forecast, dead-transport bounds)
 
 Written at the end of the OpenCode session of 2026-12-08, for a session clear.
 It carries forward and updates the Claude Code evening handover of the same
@@ -240,16 +240,29 @@ behavioral difference.
   `artifacts/browser-verification/flaky-video-transfer/`), 150 of 150 clean
   runs after it; independently reviewed (accept; suggested follow-up: a
   deterministic dead-transport regression test).
+- Dec 11 continuation: `8d5c599` records the 5.1 unattended acceptance
+  (seven-suite sweep on this host, review APPROVED; 5.1 stays unchecked
+  for the visible journey, evidence under
+  `artifacts/browser-verification/task-5.1/acceptance/`) and the budget
+  re-forecast (measured 3,459 then, 3,477 after the I1 fix; forecast
+  3,549–3,763, under the 3,900 cap); `3cf0e71` bounds the dead-transport
+  awaits (review: rejected first round, approved repair pass; evidence
+  under `artifacts/browser-verification/task-5.1/dead-transport-bounds/`).
+  Both push with this handover touch-up, together with the day's first
+  push of 2026-12-08 already described above.
 
 ## Next steps, in order
 
-1. Browser verification 5.1:
-   - Headless acceptance of the single profile on the current host (decision 6
-     removed the OS tie).
-   - Then re-forecast the budget (`second-budget-calibration-proposal.md`
-     method; 3,458 of 3,900; `contracts.py` at 300/300).
-   - Then 5.2, 6.1, 6.2 and 7. The visible journey stays MANUAL_VERIFY_REQUIRED
-     pending an explicit owner request; it needs any host, not Windows.
+1. Browser verification 5.2 (failure paths). The 5.1 unattended acceptance
+   is complete and reviewed (`8d5c599`; evidence under
+   `artifacts/browser-verification/task-5.1/acceptance/`), the budget
+   re-forecast is recorded (3,477/3,900 measured; forecast 3,549–3,763,
+   under the cap) and the review's I1 dead-transport bounds fix is in
+   (`3cf0e71`). Fold in the two carried cleanups: dedupe or back-fill the
+   force close's re-read findings (S3) and reset `finalize_abandoned` in
+   `next_context` (S4). 5.1 itself stays unchecked until the visible
+   journey is requested (MANUAL_VERIFY_REQUIRED, any host). Then 6.1,
+   6.2 and 7.
 2. GridCraft task 12 next pass (see the morning handover in git history at
    `8f10b7b:.kiro/handover.md`, section 3, items M2–M6, R4/R5/S2/S3), then
    13–16. The review also carried to task 12: run and review the export
