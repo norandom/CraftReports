@@ -389,7 +389,12 @@ class VideoServer:
             task.cancel()
         await asyncio.gather(*self.handlers, return_exceptions=True)
         if self.server is not None:
-            await self.server.wait_closed()
+            # A stuck connection can keep wait_closed pending forever; the
+            # deadline already decides the verdict, so abandon the wait.
+            await asyncio.wait(
+                (asyncio.ensure_future(self.server.wait_closed()),),
+                timeout=max(0.0, deadline - time.monotonic()),
+            )
         return time.monotonic() <= deadline  # The deadline decides only the verdict.
 
 

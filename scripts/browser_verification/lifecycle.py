@@ -39,12 +39,26 @@ class Registry(Protocol):
     def request_cancel(self) -> None: ...
 
 
-async def protected[T](operation: Awaitable[T], on_cancel: Callable[[], None] | None = None) -> T:
-    """A single retained finalizer survives repeated caller cancellation."""
+async def protected[T](
+    operation: Awaitable[T],
+    on_cancel: Callable[[], None] | None = None,
+    deadline: float | None = None,
+) -> T:
+    """A single retained finalizer survives repeated caller cancellation.
+
+    A deadline abandons an operation a dead transport may never settle:
+    caller cancellation cannot interrupt such an await, so the watchdog
+    gives up on the retained task and raises instead of hanging forever.
+    """
     task = asyncio.ensure_future(operation)
     while True:
         try:
-            return await asyncio.shield(task)
+            if deadline is None:
+                return await asyncio.shield(task)
+            done, _ = await asyncio.wait((task,), timeout=max(0.0, deadline - time.monotonic()))
+            if done:
+                return task.result()
+            raise TimeoutError("owned-operation-unsettled")
         except asyncio.CancelledError:
             if on_cancel:
                 on_cancel()

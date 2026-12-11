@@ -908,3 +908,14 @@ Deployments here are disposable verification infrastructure, not product release
   `second-budget-calibration-proposal.md`: measured 3,459/3,900;
   remaining Low 90 / High 304; forecast 3,549–3,763 — under the cap;
   reported to the owner 2026-12-11.
+- Task 5.1 I1 follow-up done, 2026-12-11 (before 5.2, as the unattended
+  review required): the dead-transport awaits are bounded (review with a
+  rejected first round and an approved repair pass:
+  `artifacts/browser-verification/task-5.1/dead-transport-bounds/independent-review.md`).
+  `protected` gained an optional deadline watchdog; the selection poll
+  is deadline- and per-screenshot-bounded; `VideoServer.close` bounds
+  `wait_closed`; `browser.close` converts a watchdog trip into the
+  settled findings and the journey's force second close re-reads them
+  instead of racing the abandoned finalize. Carried to 5.2: dedupe or
+  back-fill the force close's re-read findings (S3) and reset
+  `finalize_abandoned` in `next_context` (S4).

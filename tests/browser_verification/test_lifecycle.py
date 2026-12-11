@@ -109,6 +109,26 @@ def test_cancelled_late_acquisition_and_repeated_cancel_are_settled() -> None:
     asyncio.run(exercise())
 
 
+def test_protected_deadline_abandons_an_operation_that_never_settles() -> None:
+    # Cancellation cannot interrupt an await on a dead transport, and the
+    # retained finalizer survives cancellation by design; only a hard
+    # deadline can abandon such an operation.
+    import time
+
+    release = asyncio.Event()
+
+    async def never() -> None:
+        await release.wait()
+
+    async def exercise() -> None:
+        with pytest.raises(TimeoutError, match="owned-operation-unsettled"):
+            await protected(never(), deadline=time.monotonic() + 0.05)
+        release.set()
+        await asyncio.sleep(0)  # Let the abandoned task settle before the loop closes.
+
+    asyncio.run(exercise())
+
+
 @pytest.mark.parametrize("fault", ["acquire", "close", "kind", "disconnect", "exception"])
 def test_unsettled_or_failed_sdk_work_cannot_be_rehabilitated(fault: str) -> None:
     async def exercise() -> None:

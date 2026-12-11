@@ -76,6 +76,45 @@ def test_stale_clipboard_cannot_pass_and_copy_is_not_replayed() -> None:
     assert boundary.value.startswith("craftreport-copy-") and boundary.copies == 1
 
 
+def test_selection_poll_abandons_a_screenshot_that_never_settles() -> None:
+    # A dead transport can leave a screenshot unsettled forever; the bound
+    # must abandon it instead of polling for all eternity.
+    never = asyncio.Event()
+
+    async def screenshot() -> bytes:
+        await never.wait()
+        return b""
+
+    page = cast(Page, SimpleNamespace(screenshot=screenshot))
+
+    async def attempt() -> None:
+        await interactions.poll_selection(page, "B3", 0.05)
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(attempt())
+
+
+def test_selection_poll_returns_the_first_matching_screenshot() -> None:
+    image = Image.new("RGB", (1600, 1100), "white")
+    ImageDraw.Draw(image).line((78, 247, 129, 247), fill=(0, 150, 50), width=2)
+    stream = io.BytesIO()
+    image.save(stream, format="PNG")
+    pixels = stream.getvalue()
+    calls: list[int] = []
+
+    async def screenshot() -> bytes:
+        calls.append(1)
+        return pixels
+
+    page = cast(Page, SimpleNamespace(screenshot=screenshot))
+
+    async def attempt() -> bytes:
+        return await interactions.poll_selection(page, "B3", 0.5)
+
+    assert asyncio.run(attempt()) == pixels
+    assert calls == [1]
+
+
 @pytest.mark.parametrize("fault", ["page", "build", "generation", "context", "origin", "assets"])
 def test_changed_external_target_blocks_before_any_input(fault: str) -> None:
     selected = target()

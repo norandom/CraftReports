@@ -115,6 +115,18 @@ async def wait_imported(page: Page, previous: str, checkpoint: Path) -> None:
     await page.screenshot(path=str(checkpoint))
 
 
+async def poll_selection(page: Page, address: str, bound: float) -> bytes:
+    """A dead transport can leave a screenshot unsettled; the bound abandons it."""
+    deadline = time.monotonic() + bound
+    while True:
+        pixels = await asyncio.wait_for(
+            page.screenshot(), timeout=max(0.05, deadline - time.monotonic())
+        )
+        if selected(pixels, address):
+            return pixels
+        await asyncio.sleep(0.05)
+
+
 class BrowserDriver:
     def __init__(
         self, config: RunConfig, state: BrowserState, ready: ReadyPage, expected: FixtureExpectation
@@ -178,11 +190,7 @@ class BrowserDriver:
         await self.page.keyboard.insert_text(address)
         await frame(self.page)
         await key(self.page, "Enter")
-        while True:
-            pixels = await self.page.screenshot()
-            if selected(pixels, address):
-                return pixels
-            await asyncio.sleep(0.05)
+        return await poll_selection(self.page, address, self.config.bounds.action)
 
     async def cell(self, target: TargetIdentity, address: str) -> CellObservation:
         self.guard(target)

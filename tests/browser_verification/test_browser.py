@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 from playwright.async_api import ConsoleMessage, Error, Page
 
 from scripts.browser_verification import browser, journey
-from scripts.browser_verification.config import ExternalDeployment, RunConfig
+from scripts.browser_verification.config import ExternalDeployment, OwnedDeployment, RunConfig
 from scripts.browser_verification.contracts import ContentIdentity
 from scripts.browser_verification.deployment import DeploymentLease
 from scripts.browser_verification.evidence import (
@@ -203,3 +203,54 @@ def test_unavailable_headed_launch_stays_blocked_without_headless_retry(
     assert len(result.unexecuted) == 4
     data = json.loads((config.run_directory / "startup.json").read_text(encoding="utf-8"))
     assert data["headed"] and "secret" not in json.dumps(data)
+
+
+def test_abandoned_finalize_survives_the_force_second_close(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A watchdog-abandoned finalize may still be settling when the journey's
+    # force second close runs; the second close must report findings instead
+    # of starting a racing finalize (which would abort the evidence finally).
+    from scripts.browser_verification.config import Bounds
+    from scripts.browser_verification.contracts import CleanupFinding
+
+    release = asyncio.Event()
+    started: list[int] = []
+
+    async def hanging_finalize(
+        config: RunConfig, state: browser.BrowserState, retain: bool
+    ) -> tuple[CleanupFinding, ...]:
+        started.append(1)
+        await release.wait()
+        return ()
+
+    monkeypatch.setattr(browser, "finalize_browser", hanging_finalize)
+
+    config = RunConfig(
+        deployment=OwnedDeployment.native(),
+        output_root=tmp_path,
+        bounds=Bounds(readiness=1, action=1, cleanup=0.05),
+    )
+    state = browser.BrowserState(journey.ResourceRegistry(uuid4()))
+
+    async def guarded_close() -> tuple[CleanupFinding, ...]:
+        task = asyncio.create_task(browser.close(config, state))
+        done, _ = await asyncio.wait((task,), timeout=5)
+        if not done:
+            task.cancel()
+            raise AssertionError("browser.close did not settle within the watchdog bound")
+        return task.result()
+
+    async def exercise() -> tuple[tuple[CleanupFinding, ...], tuple[CleanupFinding, ...]]:
+        try:
+            first = await guarded_close()
+            second = await guarded_close()  # The journey's force close.
+            return first, second
+        finally:
+            release.set()
+            await asyncio.sleep(0)
+
+    first, second = asyncio.run(exercise())
+    assert first == state.registry.findings
+    assert second == state.registry.findings
+    assert started == [1]  # The force close never started a racing finalize.

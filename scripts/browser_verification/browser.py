@@ -98,6 +98,7 @@ class BrowserState:
     page_id: UUID = field(default_factory=uuid4)
     video: VideoEvidence | None = None
     cleanup_deadline: float | None = None
+    finalize_abandoned: bool = False
     interaction_started: bool = False
     checkpoint: Literal[
         "launch",
@@ -374,9 +375,21 @@ async def start(
 async def close(
     config: RunConfig, state: BrowserState, retain_browser: bool = False
 ) -> tuple[CleanupFinding, ...]:
-    return await protected(
-        finalize_browser(config, state, retain_browser), state.registry.request_cancel
-    )
+    if state.finalize_abandoned:
+        # A watchdog-abandoned finalize may still be settling; a second
+        # close must not race its begin_close, so report the findings now.
+        return state.registry.findings
+    state.cleanup_deadline = state.cleanup_deadline or time.monotonic() + config.bounds.cleanup
+    try:
+        return await protected(
+            finalize_browser(config, state, retain_browser),
+            state.registry.request_cancel,
+            state.cleanup_deadline,
+        )
+    except TimeoutError:
+        # A dead transport can outlive cancellation; report what settled.
+        state.finalize_abandoned = True
+        return state.registry.findings
 
 
 async def finalize_browser(
